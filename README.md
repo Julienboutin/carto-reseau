@@ -1,132 +1,129 @@
 # carto-reseau
 
-Serveur de **tuiles vectorielles** pour consulter un réseau de fibre optique (FTTH)
-de plusieurs gigaoctets directement dans le navigateur, en temps réel.
+Un serveur de tuiles vectorielles pour consulter un réseau de fibre optique (FTTH)
+de plusieurs gigaoctets directement dans le navigateur.
 
-> Projet personnel réalisé dans le cadre professionnel, pour un opérateur
-> d'infrastructure fibre départemental. Le code est publié à des fins de démonstration ;
-> aucune donnée réseau réelle n'est incluse dans ce dépôt.
+> Projet réalisé dans un cadre professionnel, pour un opérateur d'infrastructure
+> fibre départemental. Je le publie pour montrer la démarche, pas pour qu'on le
+> déploie : il n'y a aucune donnée réseau réelle dans le dépôt, et les captures
+> ci-dessous sont floutées.
 
----
+![Vue du réseau dans l'outil](docs/captures/vue-reseau-fibre.png)
 
 ## Le problème
 
-Le réseau représente **plusieurs Go** de données géographiques (tracés de câbles,
-chambres, boîtes, points de branchement…) stockées dans une base **PostGIS** au
-format **GraceTHD** (le modèle de données national des réseaux FTTH en France).
+Le réseau, c'est plusieurs Go de géométries (tracés de câbles, chambres, boîtes,
+points de branchement...) stockées dans une base PostGIS, au format GraceTHD, le
+modèle de données utilisé pour les réseaux fibre en France.
 
-La consultation est quotidienne, mais les outils SIG classiques (QGIS branché
-directement sur la base) **saturent** dès qu'on dézoome sur l'ensemble du réseau :
-le rendu de centaines de milliers de géométries à la volée rend l'outil inutilisable.
-Le goulot d'étranglement n'était pas la base — c'était le **rendu**.
+On le consulte tous les jours. Le souci, c'est que dès qu'on branche QGIS
+directement sur la base et qu'on dézoome sur l'ensemble du réseau, ça rame :
+afficher des centaines de milliers d'objets à la volée, l'outil n'y arrive pas.
+Le point bloquant n'était pas la base, qui répond vite, mais l'affichage.
 
-Second problème, plus insidieux : pour comprendre une boîte, les équipes devaient
-**jongler entre la carte et des dizaines de fichiers de plans** ouverts à côté.
-L'information existait, mais elle était éparpillée.
+Autre chose qui faisait perdre du temps : pour lire le plan d'une boîte, il fallait
+ouvrir des fichiers à côté, parfois plusieurs en même temps. L'info existait, mais
+elle était éparpillée.
 
-## La solution
+## L'idée
 
-Pré-générer des **tuiles vectorielles** une fois, puis les servir en HTTP.
-Le rendu se fait côté navigateur, uniquement sur ce qui est visible à l'écran.
+Générer les tuiles vectorielles une bonne fois pour toutes, puis les servir en HTTP.
+Le navigateur ne dessine que ce qui est visible à l'écran, donc ça reste fluide même
+en regardant tout le réseau.
 
 ```mermaid
 flowchart LR
     A[(PostGIS<br/>schéma GraceTHD)] -->|exporter Go| B[GeoJSON]
     B -->|Tippecanoe| C[.mbtiles<br/>par couche]
     C -->|tile-join| D[(master.mbtiles)]
-    D --> E[Serveur Go<br/>+ cache LRU]
+    D --> E[Serveur Go<br/>+ cache mémoire]
     E -->|tuiles vectorielles<br/>HTTP| F[Navigateur<br/>MapLibre GL JS]
 ```
 
-Deux exécutables Go :
+En pratique, il y a deux programmes en Go :
 
-- **`exporter/`** — se connecte à PostGIS, exporte chaque couche en GeoJSON,
-  appelle **Tippecanoe** pour générer les tuiles, puis fusionne le tout
-  (`tile-join`) en un fichier maître `.mbtiles`. Génère aussi un index de
-  recherche global (`search_index.json`).
-- **racine (`main.go`)** — sert les tuiles depuis les fichiers `.mbtiles`
-  (SQLite), avec un **cache LRU** en mémoire pour les tuiles chaudes, et sert
-  l'interface web statique (MapLibre GL JS).
+- **L'exporter** (dossier `exporter/`) se connecte à PostGIS, sort chaque couche
+  en GeoJSON, la passe à Tippecanoe pour fabriquer les tuiles, puis fusionne le
+  tout en un seul fichier `.mbtiles`. Il génère aussi l'index de recherche.
+- **Le serveur** (`main.go` à la racine) lit les tuiles depuis ces fichiers
+  `.mbtiles` (du SQLite), avec un petit cache mémoire pour les tuiles les plus
+  demandées, et sert l'interface web.
 
-### Tout sous la main : les plans de boîte intégrés
+### Les plans de boîte, directement dans l'outil
 
-La fonctionnalité qui change tout au quotidien : **chaque boîte de la carte est
-cliquable et affiche directement son plan** (plan d'épissurage) dans l'interface,
-sans quitter l'outil ni ouvrir le moindre fichier externe.
+C'est le choix dont je suis le plus content. Chaque boîte de la carte est cliquable,
+et son plan d'épissurage s'affiche directement dans l'interface. Rien à ouvrir à côté.
 
-Les plans sont pré-stockés dans une base SQLite dédiée (`pdb.db`, une entrée HTML
-par code de boîte) et servis à la volée par le serveur. C'est un **choix assumé** :
-plutôt que de laisser les équipes ouvrir des dizaines de fichiers en parallèle, on
-regroupe la carte **et** les plans dans une seule application. Un seul écran, tout
-est accessible d'un clic.
+Les plans sont stockés à l'avance dans une base SQLite dédiée (`pdb.db`, un plan HTML
+par boîte) et le serveur les renvoie à la demande. L'idée de départ était simple :
+plutôt que de faire jongler les équipes entre la carte et quinze fichiers ouverts en
+parallèle, tout est au même endroit, accessible d'un clic.
 
-## Captures
+![Plan de boîte affiché dans l'outil](docs/captures/plan-boite.png)
 
-**Vue du réseau** — cheminements, points techniques et câbles superposés, avec un
-câble sélectionné mis en surbrillance.
+> Sur les deux captures, les fonds de carte et les identifiants réseau sont floutés
+> volontairement : rien de réel n'y est lisible.
 
-![Vue du réseau fibre dans carto-reseau](docs/captures/vue-reseau-fibre.png)
+## Les choix techniques
 
-**Plan de boîte intégré** — le plan d'épissurage d'une boîte s'ouvre directement
-dans l'interface, sans ouvrir le moindre fichier externe.
+**Go**, parce que ça compile en un seul exécutable, sans rien à installer sur les
+postes : on copie le fichier, ça tourne. C'est pratique pour distribuer l'outil aux
+équipes sous Windows. La concurrence intégrée au langage sert aussi pour lancer les
+exports en parallèle.
 
-![Plan de boîte intégré dans l'outil](docs/captures/plan-boite.png)
+**Les tuiles vectorielles** (Tippecanoe + MapLibre), parce que le vrai goulot était le
+rendu, pas la donnée. En pré-calculant les tuiles, c'est le GPU du navigateur qui fait
+le travail, et la navigation redevient fluide.
 
-> _Fonds de carte et identifiants réseau volontairement floutés :
-> aucune donnée réelle n'est lisible sur ces captures._
+**SQLite / MBTiles** : un seul fichier par jeu de tuiles, lecture rapide, rien à
+administrer. Le driver SQLite est en Go pur (`modernc.org/sqlite`), donc pas de
+dépendance C à gérer, et la compilation reste simple.
 
-## Choix techniques
-
-- **Go** — un exécutable autonome, sans runtime à installer, distribuable en
-  copier-coller aux équipes sous Windows. Concurrence native (les exports de
-  couches tournent en parallèle).
-- **Tuiles vectorielles (Tippecanoe + MapLibre)** — le vrai goulot était le
-  rendu de masse, pas la base. Pré-calculer les tuiles déporte le rendu sur le
-  GPU du navigateur et rend la navigation fluide même sur tout le réseau.
-- **MBTiles / SQLite** — un seul fichier par jeu de tuiles, lecture rapide,
-  aucune dépendance serveur. Le driver SQLite est en Go pur (`modernc.org/sqlite`),
-  donc **aucune dépendance C** : la compilation reste triviale.
-- **Pourquoi pas QGIS Server / GeoServer ?** — trop lourds à déployer et à
-  maintenir pour le besoin (consultation en lecture seule). L'objectif était un
-  binaire léger qu'on lance en double-clic, pas une infrastructure serveur.
+Pourquoi pas QGIS Server ou GeoServer ? Trop lourd à déployer et à maintenir pour un
+besoin de consultation en lecture seule. Je voulais un binaire léger qu'on lance en
+double-clic, pas une infrastructure.
 
 ## Ce que je referais autrement
 
-- **Configuration** : deux fichiers `config.json` dupliqués (serveur + exporter)
-  pour la même base — à unifier, et à basculer sur des variables d'environnement.
-- **Le frontend est un unique `index.html`** de ~120 Ko (HTML + CSS + JS mêlés).
-  Pratique pour distribuer, mais difficile à maintenir : mériterait d'être découpé.
-- **Requêtes SQL construites par `fmt.Sprintf`** avec le nom de schéma : acceptable
-  ici (schéma fixé par config, pas d'entrée utilisateur), mais je passerais par une
-  vraie couche d'accès aux données.
-- **Gestion d'erreurs** : plusieurs `os.Create` dont l'erreur est ignorée.
+Il y a deux fichiers `config.json` presque identiques, un pour le serveur et un pour
+l'exporter. À fusionner, et à basculer plutôt sur des variables d'environnement.
 
-## Limites connues
+Le frontend est un seul `index.html` d'environ 120 Ko, avec le HTML, le CSS et le JS
+mélangés. C'est pratique à distribuer, mais pas tenable à maintenir : ça mériterait
+d'être découpé.
 
-- **Pas de tests automatisés.**
-- **Pas d'authentification** — pensé pour un usage en réseau interne de confiance.
-- **CORS grand ouvert** (`Access-Control-Allow-Origin: *`).
-- **Cache de tuiles naïf** : LRU en mémoire à taille fixe (2048 entrées), pas de
-  persistance ni d'invalidation fine — on re-génère tout à chaque export.
-- **Pas de rechargement à chaud** : régénérer les tuiles impose de relancer.
-- Le dépôt **n'est pas déployable en l'état** : il faut une base PostGIS remplie
-  de données GraceTHD. Voir [`schema.example.sql`](schema.example.sql) pour la structure.
+Les requêtes SQL sont construites avec `fmt.Sprintf` en y injectant le nom du schéma.
+Ici c'est sans risque (le schéma vient de la config, jamais d'une saisie utilisateur),
+mais je passerais par quelque chose de plus propre.
 
-## Stack
+Et il reste quelques `os.Create` dont je ne regarde pas l'erreur retournée.
 
-**Go** · **PostgreSQL / PostGIS** · **Tippecanoe** · **MapLibre GL JS** · **MBTiles (SQLite)**
+## Ce qui manque (et je l'assume)
 
-## Utilisation
+- Pas de tests automatisés.
+- Pas d'authentification : c'est pensé pour tourner sur un réseau interne de confiance.
+- Le CORS est ouvert en grand.
+- Le cache de tuiles est basique : un LRU en mémoire à taille fixe, et on régénère
+  tout à chaque export.
+- Pas de rechargement à chaud : pour mettre à jour les tuiles, on relance le serveur.
+- Le dépôt ne tourne pas tout seul, il faut une base PostGIS déjà remplie. La structure
+  attendue est décrite dans [`schema.example.sql`](schema.example.sql).
 
-> Nécessite une base PostGIS au format GraceTHD (non fournie).
+## La stack
+
+Go, PostgreSQL / PostGIS, Tippecanoe, MapLibre GL JS, MBTiles (SQLite).
+
+## Faire tourner le projet
+
+Il faut une base PostGIS au format GraceTHD (non fournie).
 
 ```bash
 # 1. Configurer l'accès à la base
 cp config.example.json config.json
 cp exporter/config.example.json exporter/config.json
-# → éditer les deux avec les identifiants réels (ces fichiers sont gitignorés)
+# puis éditer les deux avec les vrais identifiants (ces fichiers sont gitignorés)
 
-# 2. Générer les tuiles (nécessite Tippecanoe installé)
+# 2. Générer les tuiles (Tippecanoe doit être installé)
 cd exporter && go run . && cd ..
 
 # 3. Lancer le serveur
@@ -134,9 +131,9 @@ go run .
 # → http://localhost:8080
 ```
 
-La structure de la base attendue est documentée dans
-[`schema.example.sql`](schema.example.sql) (tables GraceTHD + données fictives).
+La structure de la base est décrite dans [`schema.example.sql`](schema.example.sql),
+avec les tables GraceTHD et quelques lignes inventées pour comprendre la forme.
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE).
