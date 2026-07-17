@@ -13,23 +13,23 @@ de plusieurs gigaoctets directement dans le navigateur.
 ## Le problème
 
 Le réseau, c'est plusieurs Go de géométries (tracés de câbles, chambres, boîtes,
-points de branchement...) stockées dans une base PostGIS, au format GraceTHD, le
+locaux...) stockées dans une base PostGIS, au format GraceTHD, le
 modèle de données utilisé pour les réseaux fibre en France.
 
 On le consulte tous les jours. Le souci, c'est que dès qu'on branche QGIS
-directement sur la base et qu'on dézoome sur l'ensemble du réseau, ça rame :
-afficher des centaines de milliers d'objets à la volée, l'outil n'y arrive pas.
+directement sur la base et qu'on dézoome sur l'ensemble du réseau, ça rame.
+Afficher des centaines de milliers d'objets et leurs tables attributaires à la volée, l'outil n'y arrive tout simplement pas.
 Le point bloquant n'était pas la base, qui répond vite, mais l'affichage.
 
 Autre chose qui faisait perdre du temps : pour lire le plan d'une boîte, il fallait
-ouvrir des fichiers à côté, parfois plusieurs en même temps. L'info existait, mais
+ouvrir des fichiers xlsx à côté, parfois plusieurs en même temps. L'info existait, mais
 elle était éparpillée.
 
 ## L'idée
 
-Générer les tuiles vectorielles une bonne fois pour toutes, puis les servir en HTTP.
+Générer les tuiles vectorielles à chaque mise à jour mensuelle de la base de données globale, puis les servir en HTTP.
 Le navigateur ne dessine que ce qui est visible à l'écran, donc ça reste fluide même
-en regardant tout le réseau.
+en regardant tout le réseau. J'ai d'ailleurs ajouté un filtre qui ne charge que les données de la zone visible, pour ne pas surcharger le navigateur.
 
 ```mermaid
 flowchart LR
@@ -51,13 +51,13 @@ En pratique, il y a deux programmes en Go :
 
 ### Les plans de boîte, directement dans l'outil
 
-C'est le choix dont je suis le plus content. Chaque boîte de la carte est cliquable,
-et son plan d'épissurage s'affiche directement dans l'interface. Rien à ouvrir à côté.
+C'est le choix dont je suis le plus satisfait. Chaque boîte de la carte est cliquable,
+et son plan d'épissurage s'affiche directement dans l'interface. On y retrouve toutes les informations de la boîte en plus de son plan, et un bouton Google Maps ouvre l'emplacement réel de l'objet.
 
 Les plans sont stockés à l'avance dans une base SQLite dédiée (`pdb.db`, un plan HTML
-par boîte) et le serveur les renvoie à la demande. L'idée de départ était simple :
+par boîte) et le serveur les renvoie à la demande. L'idée de départ était simple,
 plutôt que de faire jongler les équipes entre la carte et quinze fichiers ouverts en
-parallèle, tout est au même endroit, accessible d'un clic.
+parallèle, tout est au même endroit, accessible d'un clic dans un outil unique.
 
 ![Plan de boîte affiché dans l'outil](docs/captures/plan-boite.png)
 
@@ -67,7 +67,7 @@ parallèle, tout est au même endroit, accessible d'un clic.
 ## Les choix techniques
 
 **Go**, parce que ça compile en un seul exécutable, sans rien à installer sur les
-postes : on copie le fichier, ça tourne. C'est pratique pour distribuer l'outil aux
+postes. On copie le fichier, ça tourne. C'est pratique pour distribuer l'outil aux
 équipes sous Windows. La concurrence intégrée au langage sert aussi pour lancer les
 exports en parallèle.
 
@@ -101,11 +101,11 @@ Et il reste quelques `os.Create` dont je ne regarde pas l'erreur retournée.
 ## Ce qui manque (et je l'assume)
 
 - Pas de tests automatisés.
-- Pas d'authentification : c'est pensé pour tourner sur un réseau interne de confiance.
+- Pas d'authentification, c'est pensé pour tourner sur un réseau interne de confiance.
 - Le CORS est ouvert en grand.
-- Le cache de tuiles est basique : un LRU en mémoire à taille fixe, et on régénère
+- Le cache de tuiles est basique, un LRU en mémoire à taille fixe, et on régénère
   tout à chaque export.
-- Pas de rechargement à chaud : pour mettre à jour les tuiles, on relance le serveur.
+- Pas de rechargement à chaud, pour mettre à jour les tuiles, on relance le serveur.
 - Le dépôt ne tourne pas tout seul, il faut une base PostGIS déjà remplie. La structure
   attendue est décrite dans [`schema.example.sql`](schema.example.sql).
 
