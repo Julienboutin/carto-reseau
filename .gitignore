@@ -39,6 +39,14 @@ exporter/go
 dist/
 
 # ─────────────────────────────────────────────────────────────
+# Captures brutes à la racine (données NON anonymisées) — jamais commitées.
+# Les captures publiables, anonymisées, vont dans docs/captures/.
+# ─────────────────────────────────────────────────────────────
+/*.png
+/*.jpg
+/*.jpeg
+
+# ─────────────────────────────────────────────────────────────
 # Logs & divers
 # ─────────────────────────────────────────────────────────────
 *.log

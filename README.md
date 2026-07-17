@@ -62,11 +62,18 @@ est accessible d'un clic.
 
 ## Captures
 
-Vue du réseau dans l'outil — cheminements, points techniques et câbles superposés,
-avec un câble sélectionné mis en surbrillance. _(Fond de carte volontairement flouté
-et données non identifiantes.)_
+**Vue du réseau** — cheminements, points techniques et câbles superposés, avec un
+câble sélectionné mis en surbrillance.
 
 ![Vue du réseau fibre dans carto-reseau](docs/captures/vue-reseau-fibre.png)
+
+**Plan de boîte intégré** — le plan d'épissurage d'une boîte s'ouvre directement
+dans l'interface, sans ouvrir le moindre fichier externe.
+
+![Plan de boîte intégré dans l'outil](docs/captures/plan-boite.png)
+
+> _Fonds de carte et identifiants réseau volontairement floutés :
+> aucune donnée réelle n'est lisible sur ces captures._
 
 ## Choix techniques
 
