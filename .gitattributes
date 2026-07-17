@@ -1,0 +1,15 @@
+# Normalise les fins de ligne : LF dans le dépôt, adapté à l'OS au checkout.
+# Évite les avertissements "LF will be replaced by CRLF" sous Windows.
+* text=auto eol=lf
+
+# Fichiers binaires : jamais de conversion de fins de ligne.
+*.mbtiles binary
+*.db      binary
+*.gpkg    binary
+*.sqlite  binary
+*.exe     binary
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.gif     binary
+*.mp4     binary

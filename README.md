@@ -109,3 +109,7 @@ go run .
 
 La structure de la base attendue est documentée dans
 [`schema.example.sql`](schema.example.sql) (tables GraceTHD + données fictives).
+
+## Licence
+
+[MIT](LICENSE)
