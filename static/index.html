@@ -1,0 +1,2550 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Géo GTHD3 · Drôme Ardèche</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap"
+    rel="stylesheet">
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface2: #f1f5f9;
+      --border: rgba(0, 0, 0, 0.08);
+      --border2: rgba(0, 0, 0, 0.12);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #00d4ff;
+      --accent2: #3b82f6;
+      --green: #10b981;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --radius: 10px;
+      --font-ui: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+      --panel-bg: rgba(255, 255, 255, 0.92);
+      --elev-1: 0 6px 18px rgba(15, 23, 42, 0.08);
+      --elev-2: 0 12px 30px rgba(15, 23, 42, 0.12);
+      --ring: 0 0 0 3px rgba(59, 130, 246, .12);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    body {
+      font-family: var(--font-ui);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      font-size: 14px;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    [role="button"]:focus-visible {
+      outline: 2px solid var(--accent2);
+      outline-offset: 2px;
+    }
+
+    #topbar {
+      height: 52px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      gap: 20px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 100;
+      box-shadow: var(--elev-1);
+    }
+
+    .mode-toggle {
+      height: 32px;
+      border: 1px solid var(--border2);
+      background: var(--surface2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 0 12px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: border-color .2s, background .2s, color .2s;
+    }
+
+    .mode-toggle:hover {
+      border-color: var(--accent2);
+      background: #e8f0ff;
+    }
+
+    .mode-toggle.terrain {
+      background: #1d4ed8;
+      color: #fff;
+      border-color: #1d4ed8;
+    }
+
+    .mode-select {
+      height: 32px;
+      border: 1px solid var(--border2);
+      background: var(--surface2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 0 28px 0 12px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+      background-position: calc(100% - 14px) 13px, calc(100% - 9px) 13px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+
+    .mode-select:hover {
+      border-color: var(--accent2);
+      background-color: #e8f0ff;
+    }
+
+    #topbar::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+      opacity: 0.4;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: white;
+    }
+
+    .logo-text {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+
+    .logo-text span {
+      color: var(--accent2);
+    }
+
+    .topbar-divider {
+      width: 1px;
+      height: 24px;
+      background: var(--border2);
+    }
+
+    #search-wrap {
+      position: relative;
+      flex: 1;
+      max-width: 380px;
+    }
+
+    #search-input {
+      width: 100%;
+      height: 34px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      padding: 0 12px 0 36px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+
+    #search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    #search-input:focus {
+      border-color: var(--accent2);
+      box-shadow: var(--ring);
+      background: #f8fbff;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    #search-results {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--elev-2);
+      display: none;
+      z-index: 200;
+    }
+
+    .search-result-item {
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      border-bottom: 1px solid var(--border);
+      transition: background .15s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-result-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-result-item:hover {
+      background: var(--surface2);
+    }
+
+    .search-result-item.active {
+      background: #e8f0ff;
+      outline: 1px solid rgba(59, 130, 246, .35);
+      outline-offset: -1px;
+    }
+
+    .search-results-meta {
+      padding: 6px 12px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+
+    .result-code {
+      color: var(--accent2);
+      font-weight: 500;
+    }
+
+    .result-info {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .search-mark {
+      background: rgba(59, 130, 246, .18);
+      color: #1e40af;
+      border-radius: 4px;
+      padding: 0 2px;
+      font-weight: 700;
+    }
+
+    #coords {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: .3px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: .4;
+      }
+    }
+
+    #workspace {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Canvas néon pour les points + overlay générique */
+    #neon-canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    #panel {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: 250px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border2);
+      border-radius: 14px;
+      overflow: visible;
+      z-index: 10;
+      box-shadow: var(--elev-2);
+      transition: transform .3s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    #panel.collapsed {
+      transform: translateX(-264px);
+    }
+
+    #panel-inner {
+      border-radius: 14px;
+      overflow-y: auto;
+      max-height: calc(100vh - 52px - 32px);
+    }
+
+    #panel-inner::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    #panel-inner::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    #panel-inner::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 2px;
+    }
+
+    #panel-inner::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    #panel-tab {
+      position: absolute;
+      right: -28px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      height: 56px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border2);
+      border-left: none;
+      border-radius: 0 8px 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 11px;
+      color: var(--text-muted);
+      box-shadow: 4px 0 12px rgba(0, 0, 0, .06);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s;
+    }
+
+    #panel.collapsed #panel-tab {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    #panel-header {
+      padding: 14px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+    }
+
+    .panel-toggle {
+      width: 20px;
+      height: 20px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      transition: background .15s, color .15s;
+    }
+
+    .panel-toggle:hover {
+      background: var(--border2);
+      color: var(--text);
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+    }
+
+    .stat-box {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--accent2);
+      font-family: var(--font-mono);
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      margin-top: 3px;
+    }
+
+    .panel-section {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quick-btn {
+      border: 1px solid var(--border2);
+      background: var(--surface2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: background .15s, border-color .15s, color .15s, transform .12s;
+    }
+
+    .quick-btn:hover {
+      border-color: var(--accent2);
+      background: #e8f0ff;
+      transform: translateY(-1px);
+    }
+
+    .quick-btn.active {
+      background: var(--accent2);
+      color: #fff;
+      border-color: var(--accent2);
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .section-toggle {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+
+    .section-toggle .section-label {
+      margin-bottom: 0;
+    }
+
+    .section-content {
+      overflow: hidden;
+      max-height: 800px;
+      transition: max-height .25s ease;
+    }
+
+    .section-content.collapsed {
+      max-height: 0;
+    }
+
+    .layer-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 0;
+      cursor: pointer;
+    }
+
+    .layer-row:hover .layer-name {
+      color: var(--text);
+    }
+
+    .layer-color {
+      width: 24px;
+      height: 3px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .layer-name {
+      font-size: 12px;
+      color: var(--text-muted);
+      flex: 1;
+      transition: color .15s;
+    }
+
+    .sw {
+      width: 30px;
+      height: 17px;
+      background: var(--border2);
+      border: 1px solid transparent;
+      border-radius: 9px;
+      position: relative;
+      cursor: pointer;
+      transition: background .2s, border-color .2s, box-shadow .2s;
+      flex-shrink: 0;
+    }
+
+    .sw.on {
+      background: var(--accent2);
+      border-color: var(--accent2);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, .18);
+    }
+
+    .sw::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 11px;
+      height: 11px;
+      background: white;
+      border-radius: 50%;
+      transition: transform .2s cubic-bezier(.4, 0, .2, 1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+    }
+
+    .sw.on::after {
+      transform: translateX(13px);
+    }
+
+    .cb-sub-panel {
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height .3s ease;
+    }
+
+    .cb-sub-panel.open {
+      max-height: 300px;
+    }
+
+    .pt-sub-panel {
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height .3s ease;
+    }
+
+    .pt-sub-panel.open {
+      max-height: 300px;
+    }
+
+    .layer-row-accordion {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .layer-row-accordion:hover .layer-name {
+      color: var(--text);
+    }
+
+    .accordion-chevron {
+      font-size: 9px;
+      color: var(--text-muted);
+      transition: transform .2s;
+      flex-shrink: 0;
+      margin-left: 2px;
+    }
+
+    .accordion-chevron.open {
+      transform: rotate(90deg);
+    }
+
+    .cm-sub-panel {
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height .3s ease;
+    }
+
+    .cm-sub-panel.open {
+      max-height: 300px;
+    }
+
+    .cm-type-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 0 3px 8px;
+      cursor: pointer;
+    }
+
+    .cm-type-row:hover .layer-name {
+      color: var(--text);
+    }
+
+    .cm-type-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .chip {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all .15s, transform .12s;
+      background: var(--surface2);
+      color: var(--text-muted);
+      letter-spacing: .3px;
+    }
+
+    .chip:hover {
+      border-color: var(--border2);
+      color: var(--text);
+      transform: translateY(-1px);
+    }
+
+    .chip.active {
+      color: white;
+      border-color: transparent;
+    }
+
+    #info-panel {
+      position: absolute;
+      bottom: 20px;
+      right: 16px;
+      width: 360px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 84px);
+      background: var(--panel-bg);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border2);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      box-shadow: var(--elev-2);
+      transform: translateY(20px);
+      opacity: 0;
+      transition: transform .3s cubic-bezier(.4, 0, .2, 1), opacity .3s;
+      pointer-events: none;
+    }
+
+    #info-panel.visible {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    #info-header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    #info-code {
+      font-size: 13px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--accent2);
+      line-height: 1.2;
+      word-break: break-all;
+    }
+
+    #info-statut-badge {
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+
+    #info-collapse {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      transition: all .15s;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+
+    #info-collapse:hover {
+      background: var(--border2);
+      color: var(--text);
+    }
+
+    #info-body {
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    #info-body.is-empty {
+      grid-template-columns: 1fr;
+    }
+
+    #info-panel.collapsed #info-body,
+    #info-panel.collapsed #btn-open-attr,
+    #info-panel.collapsed #btn-open-plan {
+      display: none !important;
+    }
+
+    .info-field {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+    }
+
+    .info-field.full {
+      grid-column: 1/-1;
+    }
+
+    .info-group-title {
+      grid-column: 1/-1;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin: 2px 0 2px;
+    }
+
+    .info-details-toggle {
+      grid-column: 1/-1;
+      border: 1px solid var(--border2);
+      background: var(--surface2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color .15s, background .15s;
+    }
+
+    .info-details-toggle:hover {
+      border-color: var(--accent2);
+      background: #e8f0ff;
+    }
+
+    .info-details-wrap {
+      grid-column: 1/-1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .info-empty {
+      grid-column: 1/-1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .info-empty-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .info-empty-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .info-empty-btn {
+      border: 1px solid var(--border2);
+      background: var(--surface2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: border-color .15s, background .15s, transform .12s;
+    }
+
+    .info-empty-btn:hover {
+      border-color: var(--accent2);
+      background: #e8f0ff;
+      transform: translateY(-1px);
+    }
+
+    .info-key {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .info-val {
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .maplibregl-ctrl-group {
+      background: var(--panel-bg) !important;
+      backdrop-filter: blur(10px) !important;
+      border: 1px solid var(--border2) !important;
+      border-radius: 8px !important;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, .08) !important;
+    }
+
+    .maplibregl-ctrl-group button {
+      color: var(--text) !important;
+      background: transparent !important;
+      border-bottom: 1px solid var(--border) !important;
+    }
+
+    .maplibregl-ctrl-group button:hover {
+      background: var(--surface2) !important;
+    }
+
+    .maplibregl-ctrl-scale {
+      background: var(--panel-bg) !important;
+      border: 1px solid var(--border2) !important;
+      color: var(--text-muted) !important;
+      font-family: var(--font-mono) !important;
+      font-size: 10px !important;
+      border-radius: 4px !important;
+      padding: 2px 6px !important;
+    }
+
+    #picker-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(15, 23, 42, 0.3);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #picker-overlay.visible {
+      display: flex;
+    }
+
+    #picker-menu {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 16px;
+      box-shadow: var(--elev-2);
+      z-index: 91;
+      overflow: hidden;
+      min-width: 300px;
+      max-width: 420px;
+      width: 90vw;
+      animation: pickerIn .22s cubic-bezier(.34, 1.4, .64, 1);
+    }
+
+    @keyframes pickerIn {
+      from {
+        transform: scale(0.88) translateY(12px);
+        opacity: 0;
+      }
+
+      to {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+      }
+    }
+
+    #picker-header {
+      padding: 14px 18px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #picker-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      flex: 1;
+    }
+
+    #picker-count {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 10px;
+      padding: 2px 8px;
+      color: var(--text-muted);
+    }
+
+    #picker-close {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      transition: all .15s;
+    }
+
+    #picker-close:hover {
+      background: var(--red);
+      color: white;
+      border-color: var(--red);
+    }
+
+    #picker-list {
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .picker-item {
+      padding: 12px 18px;
+      cursor: pointer;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      transition: background .12s, padding-left .15s;
+    }
+
+    .picker-item:last-child {
+      border-bottom: none;
+    }
+
+    .picker-item:hover {
+      background: var(--surface2);
+      padding-left: 24px;
+    }
+
+    .picker-badge {
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+      letter-spacing: .4px;
+    }
+
+    .picker-item-label {
+      font-weight: 600;
+      color: var(--text);
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .picker-item-sub {
+      color: var(--text-muted);
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .picker-item-arrow {
+      color: var(--accent2);
+      font-size: 16px;
+      flex-shrink: 0;
+      opacity: 0;
+      transition: opacity .15s, transform .15s;
+    }
+
+    .picker-item:hover .picker-item-arrow {
+      opacity: 1;
+      transform: translateX(4px);
+    }
+
+    .chevron-placeholder {
+      width: 14px;
+      flex-shrink: 0;
+    }
+
+    .label-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 0;
+      cursor: pointer;
+    }
+
+    .label-toggle-row:hover .layer-name {
+      color: var(--text);
+    }
+
+    .label-icon {
+      width: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+
+    #loader {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      transition: opacity .5s;
+    }
+
+    #loader.fade {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loader-logo {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin-bottom: 32px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .loader-bar-wrap {
+      width: 200px;
+      height: 2px;
+      background: var(--border2);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .loader-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 2px;
+      animation: loadbar 1.5s ease-in-out infinite;
+    }
+
+    @keyframes loadbar {
+      0% {
+        width: 0%;
+        margin-left: 0%;
+      }
+
+      50% {
+        width: 60%;
+        margin-left: 20%;
+      }
+
+      100% {
+        width: 0%;
+        margin-left: 100%;
+      }
+    }
+
+    .loader-text {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      letter-spacing: .5px;
+    }
+
+    .maplibregl-canvas {
+      cursor: grab;
+    }
+
+    /* ── PANNEAU PLAN DE BOÎTE ── */
+    #plan-overlay {
+      position: fixed;
+      top: 52px;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      padding: 16px;
+    }
+
+    #plan-overlay.open {
+      pointer-events: all;
+    }
+
+    #plan-panel {
+      width: 65vw;
+      height: 100%;
+      background: rgba(10, 12, 18, 0.55);
+      backdrop-filter: blur(28px) saturate(1.4);
+      -webkit-backdrop-filter: blur(28px) saturate(1.4);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -10px 0 44px rgba(0, 0, 0, .32);
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      transition: transform .35s cubic-bezier(.4, 0, .2, 1), opacity .35s;
+      will-change: transform;
+    }
+
+    #search-results::-webkit-scrollbar,
+    #picker-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    #search-results::-webkit-scrollbar-thumb,
+    #picker-list::-webkit-scrollbar-thumb {
+      background: rgba(15, 23, 42, 0.18);
+      border-radius: 6px;
+    }
+
+    #search-results::-webkit-scrollbar-thumb:hover,
+    #picker-list::-webkit-scrollbar-thumb:hover {
+      background: rgba(15, 23, 42, 0.28);
+    }
+
+    #plan-overlay.open #plan-panel {
+      transform: translateX(0);
+      opacity: 1;
+    }
+
+    #plan-header {
+      height: 44px;
+      background: rgba(20, 22, 28, 0.70);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    #plan-badge {
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      padding: 3px 8px;
+      background: rgba(0, 183, 195, .15);
+      color: #00b7c3;
+      border: 1px solid rgba(0, 183, 195, .35);
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    #plan-title {
+      flex: 1;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #00b7c3;
+      letter-spacing: .5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #plan-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .08);
+      border: 1px solid rgba(255, 255, 255, .12);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #888;
+      font-size: 13px;
+      transition: all .15s;
+      flex-shrink: 0;
+    }
+
+    #plan-close:hover {
+      background: rgba(239, 68, 68, .2);
+      border-color: rgba(239, 68, 68, .5);
+      color: #ef4444;
+    }
+
+    #plan-iframe {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color-scheme: dark;
+    }
+
+    /* Bouton "Voir le Plan" dans l'info-panel */
+    #btn-open-plan {
+      display: none;
+      width: 100%;
+      margin: 0;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #00b7c3, #007acc);
+      border: none;
+      border-radius: 0 0 14px 14px;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: .5px;
+      transition: filter .2s;
+    }
+
+    #btn-open-plan:hover {
+      filter: brightness(1.15);
+    }
+
+    #btn-open-plan.visible {
+      display: block;
+    }
+
+    #btn-open-attr {
+      display: none;
+      width: 100%;
+      margin: 0;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #334155, #0f172a);
+      border: none;
+      border-top: 1px solid rgba(255, 255, 255, .08);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: .4px;
+      transition: filter .2s;
+    }
+
+    #btn-open-attr:hover {
+      filter: brightness(1.15);
+    }
+
+    #btn-open-attr.visible {
+      display: block;
+    }
+
+    body.terrain {
+      --panel-bg: rgba(255, 255, 255, 0.98);
+      --border2: rgba(15, 23, 42, 0.28);
+      --text-muted: #334155;
+    }
+
+    body.terrain #topbar {
+      background: #ffffff;
+    }
+
+    body.terrain #panel,
+    body.terrain #info-panel,
+    body.terrain #picker-menu {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: #ffffff;
+      border-color: rgba(15, 23, 42, 0.22);
+    }
+  </style>
+</head>
+
+<body>
+  <div id="topbar">
+    <div class="logo">
+      <div class="logo-icon">⬡</div>
+      <span class="logo-text">Géo<span>GTHD3</span></span>
+    </div>
+    <div class="topbar-divider"></div>
+    <div id="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input id="search-input" type="text" placeholder="Rechercher un code, étiquette…" autocomplete="off" />
+      <div id="search-results"></div>
+    </div>
+    <div id="coords">— ° —</div>
+    <select id="basemap-select" class="mode-select" onchange="changeBasemap(this.value)"
+      aria-label="Choix du fond de carte">
+      <option value="carto">Carto local</option>
+      <option value="osm">OpenStreetMap</option>
+      <option value="sat">Satellite</option>
+    </select>
+    <button id="display-mode-btn" class="mode-toggle" type="button" onclick="toggleDisplayMode()">Mode: Bureau</button>
+    <div class="status-dot" title="Serveur connecté"></div>
+  </div>
+
+  <div id="workspace">
+    <div id="map"></div>
+    <canvas id="neon-canvas"></canvas>
+
+    <div id="picker-overlay" onclick="handleOverlayClick(event)">
+      <div id="picker-menu">
+        <div id="picker-header">
+          <span id="picker-title">Sélectionner un objet</span>
+          <span id="picker-count"></span>
+          <button id="picker-close" type="button" onclick="hidePicker()" aria-label="Fermer la sélection">✕</button>
+        </div>
+        <div id="picker-list"></div>
+      </div>
+    </div>
+
+
+    <!-- ── PANNEAU PLAN DE BOÎTE ── -->
+    <div id="plan-overlay">
+      <div id="plan-panel">
+        <div id="plan-header">
+          <span id="plan-badge">PLAN</span>
+          <span id="plan-title">—</span>
+          <button id="plan-close" type="button" onclick="closePlan()" title="Fermer"
+            aria-label="Fermer le plan">✕</button>
+        </div>
+        <iframe id="plan-iframe" allowtransparency="true"></iframe>
+      </div>
+    </div>
+
+    <div id="loader">
+      <div class="loader-logo">Géo GTHD3</div>
+      <div class="loader-bar-wrap">
+        <div class="loader-bar"></div>
+      </div>
+      <div class="loader-text">Chargement des tuiles vectorielles…</div>
+    </div>
+
+    <div id="panel">
+      <button id="panel-tab" type="button" onclick="togglePanel()" title="Ouvrir le panneau"
+        aria-label="Ouvrir le panneau">▶</button>
+      <div id="panel-inner">
+        <div id="panel-header">
+          <span class="panel-title">Couches</span>
+          <button class="panel-toggle" type="button" onclick="togglePanel()" title="Réduire"
+            aria-label="Réduire le panneau">−</button>
+        </div>
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-val" id="stat-visible">—</div>
+            <div class="stat-label">Visibles</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="stat-zoom">—</div>
+            <div class="stat-label">Zoom</div>
+          </div>
+        </div>
+        <div class="panel-section">
+          <div class="section-label">Vues rapides</div>
+          <div class="quick-actions">
+            <button id="quick-essential" class="quick-btn" type="button"
+              onclick="applyViewPreset('essential')">Simple</button>
+            <button id="quick-full" class="quick-btn active" type="button"
+              onclick="applyViewPreset('full')">Complet</button>
+            <button class="quick-btn" type="button" onclick="resetNetworkFilters()">Tout réactiver</button>
+          </div>
+        </div>
+        <div class="panel-section">
+          <div class="section-label">Réseau</div>
+          <div class="layer-row-accordion" onclick="toggleCheminementAccordion()">
+            <div class="layer-color" style="background:linear-gradient(90deg,#5fe201,#0337e2,#e28a57,#e200c8,#2de200)">
+            </div>
+            <span class="layer-name">Cheminements</span>
+            <div class="sw on" id="sw-cheminement" onclick="event.stopPropagation();toggleLayer('cheminement')"></div>
+            <span class="accordion-chevron" id="cm-chevron">▶</span>
+          </div>
+          <div class="cm-sub-panel" id="cm-sub-panel"></div>
+          <div class="layer-row-accordion" onclick="togglePtechAccordion()">
+            <div style="width:24px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="14" height="14" viewBox="0 0 14 14">
+                <rect x="2" y="2" width="10" height="10" rx="1.5" fill="none" stroke="#f59e0b" stroke-width="2" />
+                <circle cx="7" cy="7" r="2" fill="#f59e0b" />
+              </svg>
+            </div>
+            <span class="layer-name">Points techniques</span>
+            <div class="sw on" id="sw-ptech" onclick="event.stopPropagation();toggleLayer('ptech')"></div>
+            <span class="accordion-chevron" id="pt-chevron">▶</span>
+          </div>
+          <div class="pt-sub-panel" id="pt-sub-panel"></div>
+          <div class="layer-row" onclick="toggleLayer('boite')">
+            <div class="layer-color" style="background:#a855f7;height:8px;width:8px;border-radius:50%"></div>
+            <span class="layer-name">Boîtes (EBP)</span>
+            <div class="sw on" id="sw-boite"></div>
+            <div class="chevron-placeholder"></div>
+          </div>
+          <div class="layer-row-accordion" onclick="toggleCableAccordion()">
+            <div style="width:24px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="20" height="10" viewBox="0 0 20 10">
+                <line x1="0" y1="5" x2="20" y2="5" stroke="#ff0000" stroke-width="3" stroke-linecap="round" />
+                <circle cx="4" cy="5" r="2" fill="white" stroke="#ff0000" stroke-width="1.5" />
+                <circle cx="10" cy="5" r="2" fill="white" stroke="#ff0000" stroke-width="1.5" />
+                <circle cx="16" cy="5" r="2" fill="white" stroke="#ff0000" stroke-width="1.5" />
+              </svg>
+            </div>
+            <span class="layer-name">Câbles</span>
+            <div class="sw on" id="sw-cable" onclick="event.stopPropagation();toggleLayer('cable')"></div>
+            <span class="accordion-chevron" id="cb-chevron">▶</span>
+          </div>
+          <div class="cb-sub-panel" id="cb-sub-panel"></div>
+          <div class="layer-row" onclick="toggleLayer('suf')">
+            <div style="width:24px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="12" height="12" viewBox="0 0 12 12">
+                <polygon points="6,1 11,11 1,11" fill="#f59e0b" stroke="white" stroke-width="1.2" />
+              </svg>
+            </div>
+            <span class="layer-name">SUF (Clients)</span>
+            <div class="sw on" id="sw-suf"></div>
+            <div class="chevron-placeholder"></div>
+          </div>
+          <div class="layer-row" onclick="toggleLayer('sitetech')">
+            <div class="layer-color" style="background:#8b5cf6;height:8px;width:8px;border-radius:50%"></div>
+            <span class="layer-name">Sites techniques</span>
+            <div class="sw on" id="sw-sitetech"></div>
+            <div class="chevron-placeholder"></div>
+          </div>
+        </div>
+        <div class="panel-section">
+          <button class="section-toggle" type="button" onclick="toggleSection('labels')">
+            <span class="section-label">Étiquettes</span>
+            <span class="accordion-chevron" id="labels-chevron">▶</span>
+          </button>
+          <div class="section-content collapsed" id="labels-content">
+            <div class="label-toggle-row" onclick="toggleLabels('ptech')">
+              <div class="label-icon">Aa</div><span class="layer-name">Points tech.</span>
+              <div class="sw on" id="sw-lbl-ptech"></div>
+              <div class="chevron-placeholder"></div>
+            </div>
+            <div class="label-toggle-row" onclick="toggleLabels('boite')">
+              <div class="label-icon">Aa</div><span class="layer-name">Boîtes</span>
+              <div class="sw on" id="sw-lbl-boite"></div>
+              <div class="chevron-placeholder"></div>
+            </div>
+            <div class="label-toggle-row" onclick="toggleLabels('cable')">
+              <div class="label-icon">Aa</div><span class="layer-name">Câbles</span>
+              <div class="sw on" id="sw-lbl-cable"></div>
+              <div class="chevron-placeholder"></div>
+            </div>
+            <div class="label-toggle-row" onclick="toggleLabels('suf')">
+              <div class="label-icon">Aa</div><span class="layer-name">SUF</span>
+              <div class="sw on" id="sw-lbl-suf"></div>
+              <div class="chevron-placeholder"></div>
+            </div>
+            <div class="label-toggle-row" onclick="toggleLabels('sitetech')">
+              <div class="label-icon">Aa</div><span class="layer-name">Sites tech.</span>
+              <div class="sw on" id="sw-lbl-sitetech"></div>
+              <div class="chevron-placeholder"></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel-section" style="border-bottom:none">
+          <button class="section-toggle" type="button" onclick="toggleSection('filters')">
+            <span class="section-label">Filtres</span>
+            <span class="accordion-chevron" id="filters-chevron">▶</span>
+          </button>
+          <div class="section-content collapsed" id="filters-content">
+            <div class="section-label">Statut (cm_statut)</div>
+            <div class="chips" id="chips-statut"></div>
+            <div class="section-label" style="margin-top:12px">Avancement (cm_avct)</div>
+            <div class="chips" id="chips-avct"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="info-panel">
+      <div id="info-header">
+        <div>
+          <div id="info-code">—</div>
+        </div>
+        <div id="info-statut-badge">—</div>
+        <button id="info-collapse" type="button" onclick="toggleInfoPanelCollapse()"
+          aria-label="Réduire les informations" title="Réduire">−</button>
+      </div>
+      <div id="info-body"></div>
+      <button id="btn-open-attr" type="button" onclick="openAttributeTable()">📊 Ouvrir table attributaire</button>
+      <button id="btn-open-plan" onclick="openCurrentPlan()">📋 Voir le Plan de Boîte</button>
+    </div>
+  </div>
+
+  <script>
+    function enhanceKeyboardAccessibility(root = document) {
+      const clickable = root.querySelectorAll('.layer-row, .layer-row-accordion, .label-toggle-row, .cm-type-row, .chip, .search-result-item, .picker-item');
+      clickable.forEach(el => {
+        if (el.tagName === 'BUTTON' || el.tagName === 'INPUT' || el.tagName === 'A') return;
+        el.setAttribute('role', 'button');
+        if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+        if (el.dataset.keybound === '1') return;
+        el.addEventListener('keydown', ev => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            el.click();
+          }
+        });
+        el.dataset.keybound = '1';
+      });
+    }
+
+    // ═══════════════════════════════════════════════════
+    // PLAN DE BOÎTE — fichiers statiques data/pdb/
+    // ═══════════════════════════════════════════════════
+    let currentPlanCode = null;
+
+    function openPlan(bpCode) {
+      const code = String(bpCode || '').trim().toUpperCase();
+      if (!code) return;
+      currentPlanCode = code;
+      document.getElementById('plan-title').textContent = code;
+      // Fichier HTML statique servi depuis data/pdb/
+      document.getElementById('plan-iframe').src = '/data/pdb/' + encodeURIComponent(code) + '.html';
+      document.getElementById('plan-overlay').classList.add('open');
+    }
+
+    function openCurrentPlan() {
+      if (currentPlanCode) openPlan(currentPlanCode);
+    }
+
+    function closePlan() {
+      document.getElementById('plan-overlay').classList.remove('open');
+      setTimeout(() => {
+        if (!document.getElementById('plan-overlay').classList.contains('open')) {
+          document.getElementById('plan-iframe').src = 'about:blank';
+          currentPlanCode = null;
+        }
+      }, 380);
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (document.getElementById('plan-overlay').classList.contains('open')) closePlan();
+        if (document.getElementById('picker-overlay').classList.contains('visible')) hidePicker();
+        if (document.getElementById('info-panel').classList.contains('visible')) closeInfo();
+      }
+    });
+
+    // ═══════════════════════════════════════════════════
+    // CONFIG
+    // ═══════════════════════════════════════════════════
+    const CM_TYPES = [
+      { val: '0', label: 'AERIEN TELECOM', color: '#5fe201' },
+      { val: '1', label: 'AERIEN ENERGIE', color: '#0337e2' },
+      { val: '2', label: 'FACADE', color: '#e28a57' },
+      { val: '4', label: 'PLEINE TERRE', color: '#e200c8' },
+      { val: '7', label: 'CONDUITE', color: '#2de200' },
+    ];
+    const PT_TYPES = [
+      { val: 'C', label: 'Chambre', sym: 'square', color: '#06b6d4' },
+      { val: 'A', label: 'Appui', sym: 'circle', color: '#0ea5e9' },
+      { val: 'F', label: 'Ancrage', sym: 'diamond', color: '#22d3ee' },
+      { val: 'I', label: 'Immeuble', sym: 'diamond', color: '#38bdf8' },
+      { val: '_', label: 'Autre', sym: 'diamond', color: '#67e8f9' },
+    ];
+    const activePtTypes = new Set(PT_TYPES.map(t => t.val));
+    const CB_TYPES = [
+      { val: 'CAB', label: 'CAB', color: '#ff0000' },
+      { val: 'CTR', label: 'CTR', color: '#cc0000' },
+      { val: 'CDI', label: 'CDI', color: '#ff4444' },
+      { val: 'CDA', label: 'CDA', color: '#ff7777' },
+    ];
+    const activeCbTypes = new Set(CB_TYPES.map(t => t.val));
+    const activeCmTypes = new Set(CM_TYPES.map(t => t.val));
+    const STATUT_DEF = [{ val: 'MCO', label: 'MCO', color: '#10b981' }, { val: 'PRO', label: 'PRO', color: '#3b82f6' }, { val: 'AVP', label: 'AVP', color: '#f59e0b' }];
+    const AVCT_DEF = [{ val: 'S', label: 'En Service', color: '#10b981' }, { val: 'C', label: 'Travaux', color: '#f59e0b' }, { val: 'E', label: 'Étude', color: '#3b82f6' }];
+    const BOITE_STATUT_COLOR = { ACT: '#10b981', INA: '#ef4444', PRV: '#3b82f6' };
+    const statutColor = Object.fromEntries(STATUT_DEF.map(s => [s.val, s.color]));
+
+    function getBBox(geometry) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      function traverse(arr) { if (typeof arr[0] === 'number') { if (arr[0] < minX) minX = arr[0]; if (arr[0] > maxX) maxX = arr[0]; if (arr[1] < minY) minY = arr[1]; if (arr[1] > maxY) maxY = arr[1]; } else { arr.forEach(traverse); } }
+      traverse(geometry.coordinates);
+      return [[minX, minY], [maxX, maxY]];
+    }
+
+    // ═══════════════════════════════════════════════════
+    // SYMBOLES CANVAS
+    // ═══════════════════════════════════════════════════
+    function makeCanvasImage(size, drawFn) { const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size; const ctx = canvas.getContext('2d'); drawFn(ctx, size); return { data: ctx.getImageData(0, 0, size, size).data, width: size, height: size }; }
+    const SYMBOLS = (() => {
+      const SZ = 32, SZB = 28;
+      function chambre(color, s) { return makeCanvasImage(s, (ctx, s) => { const h = s / 2, q = s * .32; ctx.fillStyle = color; ctx.strokeStyle = 'white'; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(h - q, h - q, q * 2, q * 2); ctx.fill(); ctx.stroke(); }); }
+      function appui(color, s) { return makeCanvasImage(s, (ctx, s) => { const h = s / 2, r = s * .3, ri = s * .14; ctx.fillStyle = color; ctx.strokeStyle = 'white'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h, h, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'white'; ctx.beginPath(); ctx.arc(h, h, ri, 0, Math.PI * 2); ctx.fill(); }); }
+      function losange(color, s) { return makeCanvasImage(s, (ctx, s) => { const h = s / 2, r = s * .34; ctx.fillStyle = color; ctx.strokeStyle = 'white'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(h, h - r); ctx.lineTo(h + r, h); ctx.lineTo(h, h + r); ctx.lineTo(h - r, h); ctx.closePath(); ctx.fill(); ctx.stroke(); }); }
+      function immeuble(color, s) { return makeCanvasImage(s, (ctx, s) => { const h = s / 2, r = s * .34; ctx.fillStyle = color; ctx.strokeStyle = 'white'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(h, h - r); ctx.lineTo(h + r, h); ctx.lineTo(h, h + r); ctx.lineTo(h - r, h); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'white'; ctx.beginPath(); ctx.arc(h, h, s * .09, 0, Math.PI * 2); ctx.fill(); }); }
+      function boite(color, s) { return makeCanvasImage(s, (ctx, s) => { const h = s / 2, r = s * .36, arm = s * .22, cr = s * .13; ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(h, h, r, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(h, h - arm); ctx.lineTo(h, h + arm); ctx.stroke(); ctx.beginPath(); ctx.moveTo(h - arm, h); ctx.lineTo(h + arm, h); ctx.stroke(); ctx.fillStyle = color; ctx.beginPath(); ctx.arc(h, h, cr, 0, Math.PI * 2); ctx.fill(); }); }
+      function shadeHex(hex, amount) { if (!hex || hex[0] !== '#' || hex.length < 7) return '#888'; const rv = Math.min(255, Math.max(0, parseInt(hex.slice(1, 3), 16) + amount)); const gv = Math.min(255, Math.max(0, parseInt(hex.slice(3, 5), 16) + amount)); const bv = Math.min(255, Math.max(0, parseInt(hex.slice(5, 7), 16) + amount)); return 'rgb(' + rv + ',' + gv + ',' + bv + ')'; }
+      function batimentQGIS(color, s) { return makeCanvasImage(s, (ctx, s) => { const cx = s / 2, bW = s * .58, bH = s * .38, bX = cx - bW / 2, bY = s * .26; ctx.shadowColor = 'rgba(0,0,0,.22)'; ctx.shadowBlur = s * .06; ctx.shadowOffsetY = s * .03; ctx.fillStyle = color; ctx.fillRect(bX, bY, bW, bH); ctx.fillStyle = shadeHex(color, -38); ctx.beginPath(); ctx.moveTo(cx, bY - s * .18); ctx.lineTo(bX - s * .04, bY); ctx.lineTo(bX + bW + s * .04, bY); ctx.closePath(); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = s * .035; ctx.strokeRect(bX, bY, bW, bH); ctx.beginPath(); ctx.moveTo(cx, bY - s * .18); ctx.lineTo(bX - s * .04, bY); ctx.lineTo(bX + bW + s * .04, bY); ctx.closePath(); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.92)'; const wSz = s * .09, wY = bY + bH * .16; ctx.fillRect(bX + s * .06, wY, wSz, wSz); ctx.fillRect(bX + bW - s * .15, wY, wSz, wSz); ctx.fillStyle = shadeHex(color, -22); const doorW = s * .11, doorH = s * .15; ctx.fillRect(cx - doorW / 2, bY + bH - doorH, doorW, doorH); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(cx - s * .09, bY + bH); ctx.lineTo(cx + s * .09, bY + bH); ctx.lineTo(cx, s * .97); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = s * .025; ctx.stroke(); }); }
+      function triangleSUF(color, s) { return makeCanvasImage(s, (ctx, s) => { const cx = s / 2, top = s * 0.10, bot = s * 0.90, hw = s * 0.42; ctx.fillStyle = color; ctx.strokeStyle = 'white'; ctx.lineWidth = s * 0.07; ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx + hw, bot); ctx.lineTo(cx - hw, bot); ctx.closePath(); ctx.fill(); ctx.stroke(); }); }
+      function arrowChevron(s) { return makeCanvasImage(s, (ctx, s) => { ctx.strokeStyle = '#ff8c00'; ctx.lineWidth = s * .15; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(s * .20, s * .16); ctx.lineTo(s * .78, s * .50); ctx.lineTo(s * .20, s * .84); ctx.stroke(); }); }
+      return [['sym-chambre', chambre('#06b6d4', SZ)], ['sym-appui', appui('#0ea5e9', SZ)], ['sym-ancrage', losange('#22d3ee', SZ)], ['sym-immeuble', immeuble('#38bdf8', SZ)], ['sym-autre', losange('#67e8f9', SZ)], ['sym-boite-act', boite('#ef4444', SZB)], ['sym-boite-ina', boite('#94a3b8', SZB)], ['sym-boite-prv', boite('#f59e0b', SZB)], ['sym-boite-def', boite('#a855f7', SZB)], ['sym-sitetech', batimentQGIS('#8b5cf6', 36)], ['sym-arrow', arrowChevron(22)], ['sym-suf', triangleSUF('#f59e0b', 28)]];
+    })();
+
+    // ═══════════════════════════════════════════════════
+    // CARTE
+    // ═══════════════════════════════════════════════════
+    async function initMap() {
+      let hasFond = false, cfg = { fondMinZoom: 0, fondMaxZoom: 18 };
+      try { cfg = await fetch('/api/config').then(r => r.json()); hasFond = !!cfg.hasFond; } catch (e) { }
+      cartoBasemapLayerId = hasFond ? 'fond-carte-local' : 'fond-carte-carto';
+      const fondLocalSource = { type: 'raster', tiles: [`${location.origin}/tiles/fond/{z}/{x}/{y}`], tileSize: 256, minzoom: cfg.fondMinZoom || 0, maxzoom: cfg.fondMaxZoom || 18, attribution: 'Fond local' };
+      const fondCartoSource = { type: 'raster', tiles: ['https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', 'https://b.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', 'https://c.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', 'https://d.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: '© CartoCDN © OpenStreetMap' };
+      const fondOsmSource = { type: 'raster', tiles: ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', 'https://c.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap contributors, style HOT' };
+      const fondSatSource = { type: 'raster', tiles: ['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: '© Esri, Maxar, Earthstar Geographics' };
+      const defaultBase = 'carto';
+      const basemapLayers = [];
+      basemapLayers.push({ id: 'fond-carte-local', type: 'raster', source: 'fond-local', layout: { visibility: hasFond ? 'visible' : 'none' }, paint: { 'raster-opacity': 0.9 } });
+      basemapLayers.push({ id: 'fond-carte-carto', type: 'raster', source: 'fond-carto', layout: { visibility: hasFond ? 'none' : 'visible' }, paint: { 'raster-opacity': 0.9 } });
+      basemapLayers.push({ id: 'fond-carte-osm', type: 'raster', source: 'fond-osm', layout: { visibility: defaultBase === 'osm' ? 'visible' : 'none' }, paint: { 'raster-opacity': 0.9 } });
+      basemapLayers.push({ id: 'fond-carte-sat', type: 'raster', source: 'fond-sat', layout: { visibility: defaultBase === 'sat' ? 'visible' : 'none' }, paint: { 'raster-opacity': 0.9 } });
+      const style = {
+        version: 8,
+        glyphs: 'https://fonts.openmaptiles.org/{fontstack}/{range}.pbf',
+        sources: {
+          'fond-local': fondLocalSource,
+          'fond-carto': fondCartoSource,
+          'fond-osm': fondOsmSource,
+          'fond-sat': fondSatSource,
+          'gthd3-data': { type: 'vector', tiles: [`${location.origin}/tiles/master/{z}/{x}/{y}`], minzoom: 8, maxzoom: 16 }
+        },
+        layers: [
+          ...basemapLayers,
+
+          // Cheminements
+          { id: 'cheminement-halo', type: 'line', source: 'gthd3-data', 'source-layer': 'cheminement', paint: { 'line-color': 'rgba(255,255,255,1)', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 4, 16, 10], 'line-blur': 1 } },
+          { id: 'cheminement', type: 'line', source: 'gthd3-data', 'source-layer': 'cheminement', paint: { 'line-color': ['match', ['to-string', ['get', 'cm_typ_imp']], '0', '#5fe201', '1', '#0337e2', '2', '#e28a57', '4', '#e200c8', '7', '#2de200', '#00d4ff'], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 4, 16, 6], 'line-opacity': 1 } },
+          { id: 'cheminement-hover', type: 'line', source: 'gthd3-data', 'source-layer': 'cheminement', filter: ['==', ['get', 'cm_code'], ''], paint: { 'line-color': '#334155', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3, 16, 8], 'line-opacity': 0.8 } },
+          { id: 'cheminement-arrows', type: 'symbol', source: 'gthd3-data', 'source-layer': 'cheminement', minzoom: 12, filter: ['==', ['to-string', ['get', 'cm_typ_imp']], '0'], layout: { 'icon-image': 'sym-arrow', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.5, 16, 0.9], 'symbol-placement': 'line', 'symbol-spacing': 150, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
+
+          // ── NÉON JAUNE lignes — cheminement sélectionné (outer blur + core)
+          { id: 'neon-cm-outer', type: 'line', source: 'gthd3-data', 'source-layer': 'cheminement', filter: ['==', ['get', 'cm_code'], ''], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#facc15', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 18, 16, 28], 'line-opacity': 0.18, 'line-blur': 12 } },
+          { id: 'neon-cm-glow', type: 'line', source: 'gthd3-data', 'source-layer': 'cheminement', filter: ['==', ['get', 'cm_code'], ''], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#eab308', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 7, 16, 14], 'line-opacity': 0.5, 'line-blur': 4 } },
+          { id: 'neon-cm-core', type: 'line', source: 'gthd3-data', 'source-layer': 'cheminement', filter: ['==', ['get', 'cm_code'], ''], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fde047', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.5, 16, 4.5], 'line-opacity': 1 } },
+
+          // PTech
+          { id: 'ptech-presence', type: 'circle', source: 'gthd3-data', 'source-layer': 'ptech', minzoom: 15, maxzoom: 14, paint: { 'circle-color': '#f59e0b', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2, 14, 4], 'circle-stroke-color': 'white', 'circle-stroke-width': 1, 'circle-opacity': 0.8 } },
+          { id: 'ptech-circle', type: 'symbol', source: 'gthd3-data', 'source-layer': 'ptech', minzoom: 15, layout: { 'icon-image': ['match', ['get', 'pt_typephy'], 'C', 'sym-chambre', 'A', 'sym-appui', 'F', 'sym-ancrage', 'I', 'sym-immeuble', 'sym-autre'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.7, 16, 1.0], 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
+          { id: 'ptech-label', type: 'symbol', source: 'gthd3-data', 'source-layer': 'ptech', minzoom: 15, layout: { 'text-field': ['get', 'pt_etiquet'], 'text-font': ['Open Sans Regular'], 'text-size': 10, 'text-offset': [0, 1.2], 'text-anchor': 'top' }, paint: { 'text-color': '#1e293b', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } },
+
+          // Boîtes
+          { id: 'boite-presence', type: 'circle', source: 'gthd3-data', 'source-layer': 'boite', minzoom: 11, maxzoom: 14, paint: { 'circle-color': ['match', ['get', 'bp_statut'], 'ACT', '#10b981', 'INA', '#ef4444', 'PRV', '#3b82f6', '#a855f7'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2, 14, 4], 'circle-stroke-color': 'white', 'circle-stroke-width': 1, 'circle-opacity': 0.8 } },
+          { id: 'boite-circle', type: 'symbol', source: 'gthd3-data', 'source-layer': 'boite', minzoom: 14, layout: { 'icon-image': ['match', ['get', 'bp_statut'], 'ACT', 'sym-boite-act', 'INA', 'sym-boite-ina', 'PRV', 'sym-boite-prv', 'sym-boite-def'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.45, 15, 0.70], 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
+          { id: 'boite-label', type: 'symbol', source: 'gthd3-data', 'source-layer': 'boite', minzoom: 15, layout: { 'text-field': ['get', 'bp_etiquet'], 'text-font': ['Open Sans Regular'], 'text-size': 10, 'text-offset': [0, 1.4], 'text-anchor': 'top' }, paint: { 'text-color': '#1e293b', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } },
+
+          // Câbles
+          { id: 'cable-halo', type: 'line', source: 'gthd3-data', 'source-layer': 'cable', minzoom: 10, paint: { 'line-color': 'rgba(255,255,255,0.8)', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 16, 3], 'line-blur': 1 } },
+          { id: 'cable', type: 'line', source: 'gthd3-data', 'source-layer': 'cable', minzoom: 10, paint: { 'line-color': '#ff0000', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 2, 16, 2.5], 'line-opacity': 0.9 } },
+          { id: 'cable-label', type: 'symbol', source: 'gthd3-data', 'source-layer': 'cable', minzoom: 14, layout: { 'text-field': ['concat', ['coalesce', ['get', 'cbetiquet'], ['get', 'cb_etiquet'], ''], ' - ', ['coalesce', ['get', 'cbcapafo'], ['get', 'cb_capafo'], ''], ' Fo'], 'text-font': ['Open Sans Bold'], 'text-size': 11, 'symbol-placement': 'line', 'text-offset': [0, -1.0], 'text-max-angle': 30 }, paint: { 'text-color': '#ff0000', 'text-halo-color': '#ffffff', 'text-halo-width': 2.5 } },
+
+          // ── NÉON JAUNE lignes — câble sélectionné
+          { id: 'neon-cb-outer', type: 'line', source: 'gthd3-data', 'source-layer': 'cable', filter: ['==', ['literal', false], ['literal', true]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#facc15', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 16, 16, 24], 'line-opacity': 0.18, 'line-blur': 12 } },
+          { id: 'neon-cb-glow', type: 'line', source: 'gthd3-data', 'source-layer': 'cable', filter: ['==', ['literal', false], ['literal', true]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#eab308', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 6, 16, 11], 'line-opacity': 0.5, 'line-blur': 4 } },
+          { id: 'neon-cb-core', type: 'line', source: 'gthd3-data', 'source-layer': 'cable', filter: ['==', ['literal', false], ['literal', true]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fde047', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 16, 4], 'line-opacity': 1 } },
+
+          // SUF
+          { id: 'suf-circle', type: 'symbol', source: 'gthd3-data', 'source-layer': 'suf', minzoom: 15, layout: { 'icon-image': 'sym-suf', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.55, 16, 0.85], 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
+          { id: 'suf-label', type: 'symbol', source: 'gthd3-data', 'source-layer': 'suf', minzoom: 16, layout: { 'text-field': ['get', 'st_code'], 'text-font': ['Open Sans Regular'], 'text-size': 9, 'text-offset': [0, 1.2], 'text-anchor': 'top' }, paint: { 'text-color': '#0e7490', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } },
+
+          // Sites techniques
+          { id: 'sitetech-circle', type: 'symbol', source: 'gthd3-data', 'source-layer': 'sitetech', minzoom: 12, layout: { 'icon-image': 'sym-sitetech', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.45, 14, 0.70, 16, 1.0], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-anchor': 'bottom' } },
+          { id: 'sitetech-label', type: 'symbol', source: 'gthd3-data', 'source-layer': 'sitetech', minzoom: 14, layout: { 'text-field': ['coalesce', ['get', 'lc_codeext'], ['get', 'st_code']], 'text-font': ['Open Sans Regular'], 'text-size': 9, 'text-offset': [0, 1.2], 'text-anchor': 'top' }, paint: { 'text-color': '#6d28d9', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } },
+        ]
+      };
+      const map = new maplibregl.Map({ container: 'map', style, bounds: [[4.0, 44.1], [5.2, 45.3]], fitBoundsOptions: { padding: 40 }, maxZoom: 19, antialias: true });
+      return map;
+    }
+
+    // ═══════════════════════════════════════════════════
+    // NÉON JAUNE — helpers lignes MapLibre
+    // ═══════════════════════════════════════════════════
+    // Pour les lignes : 3 couches MapLibre (outer/glow/core) filtrées dynamiquement
+    // Pour les points : cercle néon rouge dessiné sur canvas 2D superposé
+
+    function clearNeonLines() {
+      if (!map) return;
+      ['neon-cm-outer', 'neon-cm-glow', 'neon-cm-core'].forEach(id => { if (map.getLayer(id)) map.setFilter(id, ['==', ['get', 'cm_code'], '']); });
+      ['neon-cb-outer', 'neon-cb-glow', 'neon-cb-core'].forEach(id => { if (map.getLayer(id)) map.setFilter(id, ['==', ['literal', false], ['literal', true]]); });
+    }
+
+    function setNeonCheminement(code) {
+      ['neon-cm-outer', 'neon-cm-glow', 'neon-cm-core'].forEach(id => { if (map.getLayer(id)) map.setFilter(id, ['==', ['get', 'cm_code'], code]); });
+    }
+
+    function setNeonCable(cableKey) {
+      const f = ['==', ['coalesce', ['get', 'cl_cb_code'], ['get', 'cbetiquet'], ['get', 'cb_etiquet'], ''], cableKey];
+      ['neon-cb-outer', 'neon-cb-glow', 'neon-cb-core'].forEach(id => { if (map.getLayer(id)) map.setFilter(id, f); });
+    }
+
+    // ═══════════════════════════════════════════════════
+    // NÉON JAUNE — canvas pour les objets ponctuels
+    // Dessine un halo néon jaune autour du point sélectionné,
+    // permanent jusqu'au prochain clic / fermeture.
+    // ═══════════════════════════════════════════════════
+    const neonCanvas = document.getElementById('neon-canvas');
+    const neonCtx = neonCanvas.getContext('2d');
+
+    function resizeNeonCanvas() { neonCanvas.width = neonCanvas.offsetWidth; neonCanvas.height = neonCanvas.offsetHeight; }
+    window.addEventListener('resize', () => { resizeNeonCanvas(); if (neonPointData) drawNeonPoint(neonPointData.x, neonPointData.y); });
+
+    let neonPointData = null; // {x, y}
+
+    function drawNeonPoint(x, y) {
+      neonCtx.clearRect(0, 0, neonCanvas.width, neonCanvas.height);
+      // Couche 1 : grand halo flou
+      const g1 = neonCtx.createRadialGradient(x, y, 6, x, y, 38);
+      g1.addColorStop(0, 'rgba(250,204,21,0.35)');
+      g1.addColorStop(1, 'rgba(250,204,21,0)');
+      neonCtx.beginPath(); neonCtx.arc(x, y, 38, 0, Math.PI * 2);
+      neonCtx.fillStyle = g1; neonCtx.fill();
+      // Couche 2 : anneau moyen
+      neonCtx.beginPath(); neonCtx.arc(x, y, 18, 0, Math.PI * 2);
+      neonCtx.strokeStyle = 'rgba(234,179,8,0.6)'; neonCtx.lineWidth = 6;
+      neonCtx.filter = 'blur(3px)'; neonCtx.stroke(); neonCtx.filter = 'none';
+      // Couche 3 : anneau net
+      neonCtx.beginPath(); neonCtx.arc(x, y, 16, 0, Math.PI * 2);
+      neonCtx.strokeStyle = 'rgba(253,224,71,0.95)'; neonCtx.lineWidth = 2.5; neonCtx.stroke();
+      // Couche 4 : petit point central blanc
+      neonCtx.beginPath(); neonCtx.arc(x, y, 4, 0, Math.PI * 2);
+      neonCtx.fillStyle = 'rgba(255,255,255,0.9)'; neonCtx.fill();
+    }
+
+    function setNeonPoint(x, y) {
+      resizeNeonCanvas();
+      neonPointData = { x, y };
+      drawNeonPoint(x, y);
+    }
+
+    function clearNeonPoint() {
+      neonPointData = null;
+      neonCtx.clearRect(0, 0, neonCanvas.width, neonCanvas.height);
+    }
+
+    function clearAllNeon() {
+      clearNeonLines();
+      clearNeonPoint();
+    }
+
+    // ═══════════════════════════════════════════════════
+    // DÉMARRAGE
+    // ═══════════════════════════════════════════════════
+    let map;
+    let currentDisplayMode = 'office';
+    let currentBasemap = 'carto';
+    let cartoBasemapLayerId = 'fond-carte-carto';
+    const BASEMAP_LAYER_IDS = ['fond-carte-local', 'fond-carte-carto', 'fond-carte-osm', 'fond-carte-sat'];
+    function setupBasemapSelector() {
+      const select = document.getElementById('basemap-select');
+      if (!select) return;
+      select.value = currentBasemap;
+    }
+    function changeBasemap(next) {
+      currentBasemap = next;
+      applyBasemap(currentBasemap);
+      applyDisplayMode(currentDisplayMode);
+    }
+    function applyBasemap(mode) {
+      if (!map) return;
+      currentBasemap = ['carto', 'osm', 'sat'].includes(mode) ? mode : 'carto';
+      const visibleId = currentBasemap === 'sat'
+        ? 'fond-carte-sat'
+        : currentBasemap === 'osm'
+          ? 'fond-carte-osm'
+          : cartoBasemapLayerId;
+      BASEMAP_LAYER_IDS.forEach(id => {
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', id === visibleId ? 'visible' : 'none');
+      });
+      const select = document.getElementById('basemap-select');
+      if (select) select.value = currentBasemap;
+    }
+    function applyDisplayMode(mode) {
+      currentDisplayMode = mode === 'terrain' ? 'terrain' : 'office';
+      document.body.classList.toggle('terrain', currentDisplayMode === 'terrain');
+      const btn = document.getElementById('display-mode-btn');
+      if (btn) {
+        btn.textContent = currentDisplayMode === 'terrain' ? 'Mode: Terrain' : 'Mode: Bureau';
+        btn.classList.toggle('terrain', currentDisplayMode === 'terrain');
+      }
+      if (!map) return;
+      const terrain = currentDisplayMode === 'terrain';
+      const setPaint = (id, prop, value) => { if (map.getLayer(id)) map.setPaintProperty(id, prop, value); };
+      const setLayout = (id, prop, value) => { if (map.getLayer(id)) map.setLayoutProperty(id, prop, value); };
+      BASEMAP_LAYER_IDS.forEach(id => {
+        setPaint(id, 'raster-opacity', terrain ? 1 : 0.9);
+        setPaint(id, 'raster-contrast', terrain ? 0.25 : 0);
+        setPaint(id, 'raster-saturation', terrain ? -0.2 : 0);
+        setPaint(id, 'raster-brightness-min', terrain ? 0.05 : 0);
+        setPaint(id, 'raster-brightness-max', terrain ? 0.98 : 1);
+      });
+
+      setPaint('cheminement-halo', 'line-color', terrain ? 'rgba(255,255,255,0.98)' : 'rgba(255,255,255,1)');
+      setPaint('cheminement-halo', 'line-width', terrain ? ['interpolate', ['linear'], ['zoom'], 10, 6, 16, 14] : ['interpolate', ['linear'], ['zoom'], 10, 4, 16, 10]);
+      setPaint('cheminement', 'line-color', terrain
+        ? ['match', ['to-string', ['get', 'cm_typ_imp']], '0', '#1d4ed8', '1', '#0b3b8f', '2', '#b45309', '4', '#a21caf', '7', '#15803d', '#0f766e']
+        : ['match', ['to-string', ['get', 'cm_typ_imp']], '0', '#5fe201', '1', '#0337e2', '2', '#e28a57', '4', '#e200c8', '7', '#2de200', '#00d4ff']);
+      setPaint('cheminement', 'line-width', terrain ? ['interpolate', ['linear'], ['zoom'], 10, 2.8, 14, 5.6, 16, 8] : ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 4, 16, 6]);
+      setPaint('cheminement', 'line-opacity', terrain ? 1 : 0.92);
+
+      setPaint('cable-halo', 'line-color', terrain ? 'rgba(255,255,255,0.98)' : 'rgba(255,255,255,0.8)');
+      setPaint('cable-halo', 'line-width', terrain ? ['interpolate', ['linear'], ['zoom'], 10, 3.2, 16, 5.4] : ['interpolate', ['linear'], ['zoom'], 10, 1, 16, 3]);
+      setPaint('cable', 'line-width', terrain ? ['interpolate', ['linear'], ['zoom'], 10, 3.1, 14, 3.8, 16, 4.6] : ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 2, 16, 2.5]);
+      setPaint('cable', 'line-color', terrain ? '#b00020' : '#ff0000');
+      setPaint('cable-label', 'text-color', terrain ? '#7f1d1d' : '#ff0000');
+      setPaint('cable-label', 'text-halo-width', terrain ? 4.2 : 2.5);
+
+      setPaint('ptech-presence', 'circle-radius', terrain ? ['interpolate', ['linear'], ['zoom'], 11, 4, 14, 6.5] : ['interpolate', ['linear'], ['zoom'], 11, 2, 14, 4]);
+      setPaint('ptech-presence', 'circle-stroke-width', terrain ? 1.8 : 1);
+      setPaint('boite-presence', 'circle-radius', terrain ? ['interpolate', ['linear'], ['zoom'], 11, 4, 14, 6.5] : ['interpolate', ['linear'], ['zoom'], 11, 2, 14, 4]);
+      setPaint('boite-presence', 'circle-stroke-width', terrain ? 1.8 : 1);
+
+      setPaint('ptech-label', 'text-color', terrain ? '#0f172a' : '#1e293b');
+      setPaint('boite-label', 'text-color', terrain ? '#0f172a' : '#1e293b');
+      setPaint('suf-label', 'text-color', terrain ? '#0f172a' : '#0e7490');
+      setPaint('sitetech-label', 'text-color', terrain ? '#0f172a' : '#6d28d9');
+      setPaint('ptech-label', 'text-halo-width', terrain ? 3 : 1.5);
+      setPaint('boite-label', 'text-halo-width', terrain ? 3 : 1.5);
+      setPaint('suf-label', 'text-halo-width', terrain ? 3 : 1.5);
+      setPaint('sitetech-label', 'text-halo-width', terrain ? 3 : 1.5);
+      setPaint('ptech-label', 'text-halo-color', terrain ? '#ffffff' : '#ffffff');
+      setPaint('boite-label', 'text-halo-color', terrain ? '#ffffff' : '#ffffff');
+      setPaint('suf-label', 'text-halo-color', terrain ? '#ffffff' : '#ffffff');
+      setPaint('sitetech-label', 'text-halo-color', terrain ? '#ffffff' : '#ffffff');
+
+      setLayout('ptech-circle', 'icon-size', terrain ? ['interpolate', ['linear'], ['zoom'], 14, 0.9, 16, 1.2] : ['interpolate', ['linear'], ['zoom'], 14, 0.7, 16, 1.0]);
+      setLayout('boite-circle', 'icon-size', terrain ? ['interpolate', ['linear'], ['zoom'], 14, 0.62, 15, 0.9] : ['interpolate', ['linear'], ['zoom'], 14, 0.45, 15, 0.70]);
+      setLayout('suf-circle', 'icon-size', terrain ? ['interpolate', ['linear'], ['zoom'], 15, 0.75, 16, 1.05] : ['interpolate', ['linear'], ['zoom'], 15, 0.55, 16, 0.85]);
+      setLayout('sitetech-circle', 'icon-size', terrain ? ['interpolate', ['linear'], ['zoom'], 12, 0.6, 14, 0.9, 16, 1.2] : ['interpolate', ['linear'], ['zoom'], 12, 0.45, 14, 0.70, 16, 1.0]);
+      setLayout('ptech-label', 'text-size', terrain ? 12 : 10);
+      setLayout('boite-label', 'text-size', terrain ? 12 : 10);
+      setLayout('cable-label', 'text-size', terrain ? 13 : 11);
+      setLayout('suf-label', 'text-size', terrain ? 11 : 9);
+      setLayout('sitetech-label', 'text-size', terrain ? 11 : 9);
+    }
+    function toggleDisplayMode() {
+      applyDisplayMode(currentDisplayMode === 'terrain' ? 'office' : 'terrain');
+    }
+    initMap().then(m => {
+      map = m;
+      currentBasemap = 'carto';
+      setupBasemapSelector();
+      resizeNeonCanvas();
+      fetch('/api/bounds').then(r => r.ok ? r.json() : null).then(b => {
+        if (b?.minLng !== undefined) map.fitBounds([[b.minLng, b.minLat], [b.maxLng, b.maxLat]], { padding: 40, duration: 0 });
+      }).catch(() => { });
+      map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+      map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+      map.addControl(new maplibregl.FullscreenControl(), 'top-right');
+      map.on('load', () => {
+        for (const [id, imgData] of SYMBOLS) { if (!map.hasImage(id)) map.addImage(id, imgData); }
+        applyBasemap(currentBasemap);
+        document.getElementById('loader').classList.add('fade');
+        setTimeout(() => { document.getElementById('loader')?.remove(); }, 600);
+        initChips(); buildCmSubPanel(); buildPtSubPanel(); buildCbSubPanel(); updateStats(); updatePresetButtons('full'); enhanceKeyboardAccessibility(); applyDisplayMode(currentDisplayMode);
+      });
+      // Repositionner le néon point quand la carte bouge
+      map.on('move', () => { if (neonPointData && neonPointGeo) { const sp = map.project(neonPointGeo); drawNeonPoint(sp.x, sp.y); neonPointData = { x: sp.x, y: sp.y }; } });
+      setupInteractions();
+      setupSearch();
+      renderInfoEmptyState('default');
+    });
+
+    let neonPointGeo = null; // [lng, lat] du point sélectionné pour repositionnement
+
+    // ═══════════════════════════════════════════════════
+    // ACCORDIONS
+    // ═══════════════════════════════════════════════════
+    let cmAccordionOpen = false;
+    function toggleCheminementAccordion() { cmAccordionOpen = !cmAccordionOpen; document.getElementById('cm-sub-panel').classList.toggle('open', cmAccordionOpen); document.getElementById('cm-chevron').classList.toggle('open', cmAccordionOpen); }
+    function buildCmSubPanel() { const c = document.getElementById('cm-sub-panel'); c.innerHTML = ''; CM_TYPES.forEach(({ val, label, color }) => { const isActive = activeCmTypes.has(val); const row = document.createElement('div'); row.className = 'cm-type-row'; row.id = 'cm-type-row-' + val; row.innerHTML = `<div class="cm-type-dot" style="background:${color}"></div><span class="layer-name" style="font-size:11px">${label}</span><div class="sw ${isActive ? 'on' : ''}" id="sw-cm-${val}" onclick="toggleCmType('${val}')"></div>`; c.appendChild(row); }); enhanceKeyboardAccessibility(c); }
+    function toggleCmType(val) { if (activeCmTypes.has(val)) { activeCmTypes.delete(val); } else { activeCmTypes.add(val); } document.getElementById('sw-cm-' + val)?.classList.toggle('on', activeCmTypes.has(val)); applyCmTypeFilter(); }
+    let ptAccordionOpen = false;
+    function togglePtechAccordion() { ptAccordionOpen = !ptAccordionOpen; document.getElementById('pt-sub-panel').classList.toggle('open', ptAccordionOpen); document.getElementById('pt-chevron').classList.toggle('open', ptAccordionOpen); }
+    function buildPtSubPanel() { const c = document.getElementById('pt-sub-panel'); c.innerHTML = ''; PT_TYPES.forEach(({ val, label, sym, color }) => { const isActive = activePtTypes.has(val); const row = document.createElement('div'); row.className = 'cm-type-row'; row.id = 'pt-type-row-' + val; let svg = ''; if (sym === 'square') svg = `<svg width="12" height="12" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="${color}" stroke="white" stroke-width="1.5"/></svg>`; if (sym === 'circle') svg = `<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="${color}" stroke="white" stroke-width="1.5"/><circle cx="6" cy="6" r="1.8" fill="white"/></svg>`; if (sym === 'diamond') svg = `<svg width="12" height="12" viewBox="0 0 12 12"><polygon points="6,1 11,6 6,11 1,6" fill="${color}" stroke="white" stroke-width="1.2"/></svg>`; row.innerHTML = `<div style="width:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${svg}</div><span class="layer-name" style="font-size:11px">${label}</span><div class="sw ${isActive ? 'on' : ''}" id="sw-pt-${val}" onclick="togglePtType('${val}')"></div>`; c.appendChild(row); }); enhanceKeyboardAccessibility(c); }
+    function togglePtType(val) { if (activePtTypes.has(val)) { activePtTypes.delete(val); } else { activePtTypes.add(val); } document.getElementById('sw-pt-' + val)?.classList.toggle('on', activePtTypes.has(val)); applyPtTypeFilter(); }
+    function applyPtTypeFilter() { if (!map) return; const all = activePtTypes.size === PT_TYPES.length, none = activePtTypes.size === 0; let f = null; if (!all && !none) { const rv = [...activePtTypes].filter(v => v !== '_'), ho = activePtTypes.has('_'); if (ho && rv.length > 0) { const dv = PT_TYPES.filter(t => t.val !== '_' && !activePtTypes.has(t.val)).map(t => t.val); if (dv.length > 0) f = ['!', ['in', ['get', 'pt_typephy'], ['literal', dv]]]; } else if (!ho && rv.length > 0) { f = ['in', ['get', 'pt_typephy'], ['literal', rv]]; } else if (ho && rv.length === 0) { const kv = PT_TYPES.filter(t => t.val !== '_').map(t => t.val); f = ['!', ['in', ['get', 'pt_typephy'], ['literal', kv]]]; } else { f = ['==', ['literal', false], ['literal', true]]; } } else if (none) { f = ['==', ['literal', false], ['literal', true]]; } ['ptech-presence', 'ptech-circle', 'ptech-label'].forEach(id => { if (map.getLayer(id)) map.setFilter(id, f); }); }
+    let cbAccordionOpen = false;
+    function toggleCableAccordion() { cbAccordionOpen = !cbAccordionOpen; document.getElementById('cb-sub-panel').classList.toggle('open', cbAccordionOpen); document.getElementById('cb-chevron').classList.toggle('open', cbAccordionOpen); }
+    const sectionState = { labels: false, filters: false };
+    function toggleSection(id) {
+      sectionState[id] = !sectionState[id];
+      document.getElementById(id + '-content')?.classList.toggle('collapsed', !sectionState[id]);
+      document.getElementById(id + '-chevron')?.classList.toggle('open', sectionState[id]);
+    }
+    function buildCbSubPanel() { const c = document.getElementById('cb-sub-panel'); c.innerHTML = ''; CB_TYPES.forEach(({ val, label, color }) => { const isActive = activeCbTypes.has(val); const row = document.createElement('div'); row.className = 'cm-type-row'; row.innerHTML = `<div style="width:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="16" height="6" viewBox="0 0 16 6"><line x1="0" y1="3" x2="16" y2="3" stroke="${color}" stroke-width="3" stroke-linecap="round"/></svg></div><span class="layer-name" style="font-size:11px">${label}</span><div class="sw ${isActive ? 'on' : ''}" id="sw-cb-${val}" onclick="toggleCbType('${val}')"></div>`; c.appendChild(row); }); enhanceKeyboardAccessibility(c); }
+    function toggleCbType(val) { if (activeCbTypes.has(val)) activeCbTypes.delete(val); else activeCbTypes.add(val); document.getElementById('sw-cb-' + val)?.classList.toggle('on', activeCbTypes.has(val)); applyCbTypeFilter(); }
+    function applyCbTypeFilter() { if (!map) return; if (activeCbTypes.size === 0) { ['cable', 'cable-halo', 'cable-label'].forEach(id => { if (map.getLayer(id)) map.setFilter(id, ['==', ['literal', false], ['literal', true]]); }); return; } if (activeCbTypes.size === CB_TYPES.length) { ['cable', 'cable-halo', 'cable-label'].forEach(id => { if (map.getLayer(id)) map.setFilter(id, null); }); return; } const conds = [...activeCbTypes].map(p => ['==', ['slice', ['coalesce', ['get', 'cbetiquet'], ['get', 'cb_etiquet'], ''], 0, 3], p]); const f = conds.length === 1 ? conds[0] : ['any', ...conds];['cable', 'cable-halo', 'cable-label'].forEach(id => { if (map.getLayer(id)) map.setFilter(id, f); }); }
+    function applyCmTypeFilter() { if (!map) return; applyFilters(); const sa = activeCmTypes.has('0'); if (map.getLayer('cheminement-arrows')) { if (sa) { map.setFilter('cheminement-arrows', ['==', ['to-string', ['get', 'cm_typ_imp']], '0']); } else { map.setFilter('cheminement-arrows', ['==', ['literal', true], ['literal', false]]); } } }
+
+    // ═══════════════════════════════════════════════════
+    // INTERACTIONS
+    // ═══════════════════════════════════════════════════
+    const cursorStyle = document.createElement('style'); document.head.appendChild(cursorStyle);
+    function setCanvasCursor(c) { cursorStyle.textContent = `.maplibregl-canvas{cursor:${c}!important;}`; }
+
+    function setupInteractions() {
+      let lastEv = null, rafId = null, lastCode = '';
+      function onMove(e) {
+        const { lng, lat } = e.lngLat;
+        document.getElementById('coords').textContent = `${lat.toFixed(5)}° N  ${lng.toFixed(5)}° E`;
+        const hits = map.queryRenderedFeatures(e.point, { layers: ['ptech-circle', 'boite-circle', 'ptech-presence', 'boite-presence', 'cheminement'] });
+        const cm = hits.find(f => f.layer.id === 'cheminement');
+        setCanvasCursor(hits.length > 0 ? 'pointer' : 'grab');
+        const code = cm?.properties?.cm_code || '';
+        if (code !== lastCode) { lastCode = code; map.setFilter('cheminement-hover', ['==', ['get', 'cm_code'], code]); }
+      }
+      map.on('mousemove', e => { lastEv = e; if (!rafId) { rafId = requestAnimationFrame(() => { rafId = null; if (lastEv) onMove(lastEv); }); } });
+      map.on('mouseleave', () => { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } setCanvasCursor('grab'); });
+      map.on('click', e => {
+        hidePicker();
+        const bbox = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
+        const rawHits = map.queryRenderedFeatures(bbox, { layers: ['cheminement', 'ptech-circle', 'ptech-presence', 'boite-circle', 'boite-presence', 'cable', 'suf-circle', 'sitetech-circle'] });
+        const seen = new Set(); const unique = [];
+        for (let f of rawHits) {
+          const p = f.properties; let key;
+          if (f.layer.id === 'cheminement') key = 'CM_' + (p.cm_code || '');
+          else if (f.layer.id === 'cable') key = 'CB_' + (p.cl_cb_code || p.cbetiquet || p.cb_etiquet || '');
+          else if (f.layer.id === 'ptech-circle' || f.layer.id === 'ptech-presence') { key = 'PT_' + (p.pt_code || ''); f = { ...f, layer: { ...f.layer, id: 'ptech-circle' } }; }
+          else if (f.layer.id === 'boite-circle' || f.layer.id === 'boite-presence') { key = 'BP_' + (p.bp_code || ''); f = { ...f, layer: { ...f.layer, id: 'boite-circle' } }; }
+          else if (f.layer.id === 'suf-circle') key = 'SUF_' + (p.st_code || '');
+          else if (f.layer.id === 'sitetech-circle') key = 'ST_' + (p.st_code || p.lc_codeext || '');
+          else continue;
+          if (!seen.has(key)) { seen.add(key); unique.push(f); }
+        }
+        if (!unique.length) { closeInfo(); renderInfoEmptyState('no-hit'); return; }
+        if (unique.length === 1) { showFeatureInfo(unique[0]); return; }
+        showPicker(unique, e.point);
+      });
+      let stT; function dbStats() { clearTimeout(stT); stT = setTimeout(updateStats, 200); }
+      map.on('moveend', dbStats); map.on('zoomend', dbStats);
+    }
+
+    // ═══════════════════════════════════════════════════
+    // STATS
+    // ═══════════════════════════════════════════════════
+    function updateStats() { if (!map || !map.getLayer('cheminement')) return; const z = map.getZoom(); document.getElementById('stat-zoom').textContent = z.toFixed(1); if (z >= 12) { const fs = map.queryRenderedFeatures({ layers: ['cheminement'] }); const n = new Set(fs.map(f => f.properties.cm_code)).size; document.getElementById('stat-visible').textContent = n > 999 ? (n / 1000).toFixed(1) + 'k' : String(n); } else { document.getElementById('stat-visible').textContent = '—'; } }
+
+    // ═══════════════════════════════════════════════════
+    // PICKER
+    // ═══════════════════════════════════════════════════
+    function featureMeta(f) { const p = f.properties; if (f.layer.id === 'cheminement') return { type: 'CM', label: p.cm_code || '—', sub: [p.cm_statut, p.cm_avct].filter(Boolean).join(' · '), color: '#3b82f6' }; if (f.layer.id === 'ptech-circle') return { type: 'PT', label: p.pt_etiquet || p.pt_code || '—', sub: p.pt_code || '', color: '#f59e0b' }; if (f.layer.id === 'boite-circle') return { type: 'BP', label: p.bp_etiquet || p.bp_code || '—', sub: p.bp_statut || '', color: BOITE_STATUT_COLOR[p.bp_statut] || '#a855f7' }; if (f.layer.id === 'cable') { const et = p.cbetiquet || p.cb_etiquet || p.cl_cb_code || '—', cap = p.cbcapafo || p.cb_capafo || ''; return { type: 'CB', label: et, sub: cap ? cap + ' Fo' : '', color: '#ff0000' }; } if (f.layer.id === 'suf-circle') return { type: 'SUF', label: p.st_code || '—', sub: p.st_nd_code || '', color: '#06b6d4' }; if (f.layer.id === 'sitetech-circle') return { type: 'ST', label: p.lc_codeext || p.st_code || '—', sub: p.st_code || '', color: '#8b5cf6' }; return { type: '?', label: '—', sub: '', color: '#64748b' }; }
+    function showPicker(unique, pt) { document.getElementById('picker-count').textContent = unique.length + ' objet' + (unique.length > 1 ? 's' : ''); const list = document.getElementById('picker-list'); list.innerHTML = unique.map((f, i) => { const m = featureMeta(f); return `<div class="picker-item" onclick="pickerSelect(${i})"><span class="picker-badge" style="background:${m.color}22;color:${m.color};border:1px solid ${m.color}44">${m.type}</span><span class="picker-item-label">${m.label}</span><span class="picker-item-sub">${m.sub}</span><span class="picker-item-arrow">›</span></div>`; }).join(''); list._features = unique; document.getElementById('picker-overlay').classList.add('visible'); enhanceKeyboardAccessibility(list); }
+    function pickerSelect(i) { const f = document.getElementById('picker-list')._features[i]; hidePicker(); showFeatureInfo(f); }
+    function hidePicker() { document.getElementById('picker-overlay').classList.remove('visible'); }
+    function handleOverlayClick(e) { if (e.target === document.getElementById('picker-overlay')) hidePicker(); }
+
+    function buildAttributeFields(props) {
+      return Object.entries(props || {}).map(([k, v]) => ({
+        key: k,
+        val: v === null || v === undefined || v === '' || v === 'null' ? '—' : String(v),
+      }));
+    }
+
+    // ═══════════════════════════════════════════════════
+    // PANEL INFO + NÉON ROUGE
+    // ═══════════════════════════════════════════════════
+    function showFeatureInfo(f) {
+      const p = f.properties;
+      const allFields = buildAttributeFields(p);
+      map.setFilter('cheminement-hover', ['==', ['get', 'cm_code'], '']);
+      clearAllNeon();
+
+      if (f.layer.id === 'cheminement') {
+        map.setFilter('cheminement-hover', ['==', ['get', 'cm_code'], p.cm_code || '']);
+        setNeonCheminement(p.cm_code || '');
+        showInfo(p, allFields);
+        return;
+      }
+      if (f.layer.id === 'cable') {
+        const et = p.cbetiquet || p.cb_etiquet || p.cl_cb_code || '—', cap = p.cbcapafo || p.cb_capafo || '';
+        const cKey = p.cl_cb_code || p.cbetiquet || p.cb_etiquet || null;
+        if (cKey) setNeonCable(cKey);
+        renderInfoPanel(et + (cap ? ' — ' + cap + ' Fo' : ''), p.cb_avct || 'CB', '#ff0000',
+          [{ key: 'Code câble', val: p.cl_cb_code }, { key: 'Étiquette', val: et }, { key: 'Capacité FO', val: cap ? cap + ' Fo' : '' }, { key: 'Avancement', val: p.cb_avct }].filter(f => f.val && f.val !== 'null'),
+          null,
+          allFields);
+        return;
+      }
+
+      // Points ponctuels — néon canvas
+      const coords = f.geometry?.coordinates;
+      if (coords && coords.length >= 2) {
+        const sp = map.project(coords);
+        neonPointGeo = coords;
+        setNeonPoint(sp.x, sp.y);
+      }
+
+      if (f.layer.id === 'ptech-circle') {
+        renderInfoPanel(p.pt_etiquet || p.pt_code || '—', 'PT', '#f59e0b',
+          Object.entries(p).filter(([k, v]) => k.startsWith('pt_') && v && v !== 'null').map(([k, v]) => ({ key: k.replace('pt_', '').replace(/_/g, ' '), val: String(v) })),
+          null,
+          allFields);
+        return;
+      }
+      if (f.layer.id === 'boite-circle') {
+        const color = BOITE_STATUT_COLOR[p.bp_statut] || '#a855f7';
+        const bpCode = p.bp_etiquet || p.bp_code || null;
+        renderInfoPanel(p.bp_etiquet || p.bp_code || '—', p.bp_statut || 'EBP', color,
+          Object.entries(p).filter(([k, v]) => k.startsWith('bp_') && v && v !== 'null').map(([k, v]) => ({ key: k.replace('bp_', '').replace(/_/g, ' '), val: String(v) })),
+          bpCode,
+          allFields);
+        return;
+      }
+      if (f.layer.id === 'suf-circle') {
+        renderInfoPanel(p.st_code || '—', 'SUF', '#06b6d4',
+          [{ key: 'Code site', val: p.st_code }, { key: 'Code nœud', val: p.st_nd_code }, { key: 'Type log.', val: p.st_typelog }].filter(f => f.val && f.val !== 'null'),
+          null,
+          allFields);
+        return;
+      }
+      if (f.layer.id === 'sitetech-circle') {
+        renderInfoPanel(p.lc_codeext || p.st_code || '—', 'ST', '#8b5cf6',
+          [{ key: 'Code site', val: p.st_code }, { key: 'Code nœud', val: p.st_nd_code }, { key: 'Code ext. local', val: p.lc_codeext }, { key: 'Type log.', val: p.st_typelog }].filter(f => f.val && f.val !== 'null'),
+          null,
+          allFields);
+        return;
+      }
+    }
+
+    function focusSearchFromInfo() {
+      const input = document.getElementById('search-input');
+      input?.focus();
+      input?.select();
+    }
+
+    function renderInfoEmptyState(reason = 'default') {
+      const reasonText = reason === 'no-hit'
+        ? 'Aucun objet sur ce clic. Essaie un autre point ou passe par la recherche.'
+        : 'Sélectionne un objet sur la carte ou lance une recherche pour afficher ses détails.';
+      currentInfoTitle = 'Objet';
+      currentInfoBadge = '';
+      currentInfoFields = [];
+      currentInfoTableFields = [];
+      document.getElementById('info-code').textContent = 'Aucun objet sélectionné';
+      const badge = document.getElementById('info-statut-badge');
+      badge.textContent = 'AIDE';
+      badge.style.cssText = 'background:rgba(59,130,246,.16);color:#1d4ed8;border:1px solid rgba(59,130,246,.32);padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;font-family:var(--font-mono)';
+      const infoBody = document.getElementById('info-body');
+      infoBody.classList.add('is-empty');
+      infoBody.innerHTML = `<div class="info-empty"><div class="info-empty-text">${reasonText}</div><div class="info-empty-actions"><button class="info-empty-btn" type="button" onclick="focusSearchFromInfo()">Rechercher un objet</button><button class="info-empty-btn" type="button" onclick="applyViewPreset('essential')">Activer filtre simple</button></div></div>`;
+      document.getElementById('btn-open-attr')?.classList.remove('visible');
+      document.getElementById('btn-open-plan')?.classList.remove('visible');
+      setInfoPanelCollapsed(false);
+      document.getElementById('info-panel')?.classList.add('visible');
+    }
+
+    let infoDetailsOpen = false;
+    let infoPanelCollapsed = false;
+    let currentInfoTitle = 'Objet';
+    let currentInfoBadge = '';
+    let currentInfoFields = [];
+    let currentInfoTableFields = [];
+    function setInfoPanelCollapsed(next) {
+      infoPanelCollapsed = !!next;
+      const panel = document.getElementById('info-panel');
+      const btn = document.getElementById('info-collapse');
+      if (panel) panel.classList.toggle('collapsed', infoPanelCollapsed);
+      if (btn) {
+        btn.textContent = infoPanelCollapsed ? '+' : '−';
+        btn.setAttribute('aria-label', infoPanelCollapsed ? 'Déplier les informations' : 'Réduire les informations');
+        btn.title = infoPanelCollapsed ? 'Déplier' : 'Réduire';
+      }
+    }
+    function toggleInfoPanelCollapse() {
+      setInfoPanelCollapsed(!infoPanelCollapsed);
+    }
+    function toggleInfoDetails() {
+      infoDetailsOpen = !infoDetailsOpen;
+      const wrap = document.getElementById('info-details-wrap');
+      const chevron = document.getElementById('info-details-chevron');
+      if (wrap) wrap.style.display = infoDetailsOpen ? 'grid' : 'none';
+      if (chevron) chevron.textContent = infoDetailsOpen ? '▼' : '▶';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function openAttributeTable() {
+      if (!currentInfoTableFields.length) return;
+      const w = window.open('', '_blank', 'width=760,height=820');
+      if (!w) return;
+      try { w.opener = null; } catch (e) { }
+      const rowsData = currentInfoTableFields.map(f => ({ key: String(f.key ?? ''), val: String(f.val ?? '') }));
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Table attributaire</title><style>
+        :root{--bg:#f3f6fb;--panel:#ffffff;--panel-2:#f8fafc;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--line-2:#dbe4ef;--accent:#2563eb;--accent-soft:#dbeafe;--ok:#16a34a}
+        *{box-sizing:border-box}
+        html,body{margin:0;padding:0;height:100%}
+        body{font-family:'Inter','Segoe UI',Arial,sans-serif;background:linear-gradient(165deg,#eef3fb 0%,#f8fbff 100%);color:var(--text)}
+        .app{max-width:1160px;margin:24px auto;padding:0 20px 24px}
+        .hero{background:var(--panel);border:1px solid var(--line-2);border-radius:16px;padding:18px 20px;box-shadow:0 14px 38px rgba(15,23,42,.08)}
+        .title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+        h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+        .meta{margin-top:4px;color:var(--muted);font-size:13px}
+        .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:12px}
+        .stats{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+        .stat{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+        .stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+        .stat-value{margin-top:3px;font-size:17px;font-weight:800}
+        .controls{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+        .search{flex:1;min-width:260px;position:relative}
+        .search input{width:100%;height:40px;border:1px solid var(--line-2);border-radius:10px;background:#fff;padding:0 12px 0 34px;font-size:13px;outline:none}
+        .search input:focus{border-color:#93c5fd;box-shadow:0 0 0 4px rgba(59,130,246,.12)}
+        .search::before{content:'⌕';position:absolute;left:11px;top:9px;color:#64748b;font-size:16px}
+        .btn{height:40px;border:1px solid var(--line-2);border-radius:10px;background:#fff;color:#1e293b;padding:0 12px;font-size:12px;font-weight:700;cursor:pointer}
+        .btn:hover{background:#f8fafc}
+        .btn-export{min-width:140px;padding:0 18px}
+        .table-wrap{margin-top:14px;background:var(--panel);border:1px solid var(--line-2);border-radius:16px;overflow:hidden;box-shadow:0 10px 26px rgba(15,23,42,.06)}
+        .table-scroll{max-height:calc(100vh - 300px);overflow:auto}
+        table{width:100%;border-collapse:separate;border-spacing:0}
+        thead th{position:sticky;top:0;z-index:2;background:#f8fafc;border-bottom:1px solid var(--line);padding:11px 12px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#475569}
+        thead th.sortable{cursor:pointer;user-select:none}
+        thead th.sortable:hover{background:#f1f5f9}
+        tbody td{padding:10px 12px;border-bottom:1px solid #eef2f7;vertical-align:top;font-size:13px}
+        tbody tr:hover{background:#f8fbff}
+        td.key{width:34%;font-family:'Consolas','DM Mono',monospace;color:#334155;word-break:break-word}
+        td.val{font-family:'Consolas','DM Mono',monospace;color:#0f172a;white-space:pre-wrap;word-break:break-word}
+        .footer{padding:10px 12px;background:#fcfdff;border-top:1px solid var(--line);font-size:12px;color:#64748b}
+        .empty{padding:20px;text-align:center;color:#64748b}
+      </style></head><body>
+      <div class="app">
+        <div class="hero">
+          <div class="title-row">
+            <div>
+              <h1>${escapeHtml(currentInfoTitle || 'Objet')}</h1>
+              <div class="meta">Table attributaire complete</div>
+            </div>
+            <div class="badge">${escapeHtml(currentInfoBadge || '—')}</div>
+          </div>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">Attributs</div><div class="stat-value" id="stat-total">${rowsData.length}</div></div>
+            <div class="stat"><div class="stat-label">Affiches</div><div class="stat-value" id="stat-visible">${rowsData.length}</div></div>
+            <div class="stat"><div class="stat-label">Valeurs non vides</div><div class="stat-value" id="stat-filled">0</div></div>
+          </div>
+          <div class="controls">
+            <label class="search"><input id="attr-search" type="text" placeholder="Rechercher un attribut ou une valeur..." autocomplete="off"></label>
+            <button class="btn" id="btn-clear">Effacer</button>
+            <button class="btn btn-export" id="btn-export">Copier JSON</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th class="sortable" data-sort="key">Attribut</th>
+                  <th class="sortable" data-sort="val">Valeur</th>
+                </tr>
+              </thead>
+              <tbody id="attr-body"></tbody>
+            </table>
+            <div class="empty" id="attr-empty" style="display:none">Aucun resultat pour ce filtre.</div>
+          </div>
+          <div class="footer">Astuce: clique sur un en-tete pour trier.</div>
+        </div>
+      </div>
+      <${'script'}>
+        const data = ${JSON.stringify(rowsData)};
+        const body = document.getElementById('attr-body');
+        const empty = document.getElementById('attr-empty');
+        const search = document.getElementById('attr-search');
+        const statVisible = document.getElementById('stat-visible');
+        const statFilled = document.getElementById('stat-filled');
+        let sortKey = 'key';
+        let sortAsc = true;
+        function isFilled(v){const s=String(v??'').trim();return s!==''&&s!=='—'&&s.toLowerCase()!=='null';}
+        function render(){
+          const q=(search.value||'').toLowerCase().trim();
+          const filtered=data.filter(r=>!q||r.key.toLowerCase().includes(q)||r.val.toLowerCase().includes(q));
+          filtered.sort((a,b)=>{const av=(a[sortKey]||'').toLowerCase();const bv=(b[sortKey]||'').toLowerCase();if(av===bv)return 0;return (av>bv?1:-1)*(sortAsc?1:-1);});
+          body.innerHTML=filtered.map(r=>'<tr><td class="key">'+escapeHtml(r.key)+'</td><td class="val">'+escapeHtml(r.val)+'</td></tr>').join('');
+          empty.style.display=filtered.length?'none':'block';
+          statVisible.textContent=String(filtered.length);
+          statFilled.textContent=String(filtered.filter(r=>isFilled(r.val)).length);
+        }
+        function escapeHtml(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+        search.addEventListener('input',render);
+        document.getElementById('btn-clear').addEventListener('click',()=>{search.value='';render();search.focus();});
+        document.getElementById('btn-export').addEventListener('click',async()=>{const json=JSON.stringify(data,null,2);try{await navigator.clipboard.writeText(json);}catch(e){}});
+        document.querySelectorAll('th.sortable').forEach(th=>th.addEventListener('click',()=>{const next=th.dataset.sort;if(sortKey===next)sortAsc=!sortAsc;else{sortKey=next;sortAsc=true;}render();}));
+        render();
+      </${'script'}>
+      </body></html>`);
+      w.document.close();
+    }
+
+    function renderInfoPanel(code, badge, color, fields, bpCode, allFields) {
+      currentInfoTitle = code || 'Objet';
+      currentInfoBadge = badge || '';
+      currentInfoFields = fields || [];
+      currentInfoTableFields = (allFields && allFields.length ? allFields : currentInfoFields);
+      document.getElementById('info-code').textContent = code;
+      document.getElementById('info-body').classList.remove('is-empty');
+      const b = document.getElementById('info-statut-badge');
+      b.textContent = badge;
+      b.style.cssText = `background:${color}22;color:${color};border:1px solid ${color}44;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;font-family:var(--font-mono)`;
+      if (!fields.length) {
+        document.getElementById('info-body').innerHTML = '<div class="info-field"><div class="info-val">Aucune donnée</div></div>';
+      } else {
+        const keyFields = fields.slice(0, 4);
+        const detailFields = fields.slice(4);
+        const keyHtml = keyFields.map(f => `<div class="info-field${f.full ? ' full' : ''}"><div class="info-key">${f.key}</div><div class="info-val">${f.val}</div></div>`).join('');
+        if (!detailFields.length) {
+          document.getElementById('info-body').innerHTML = `<div class="info-group-title">Infos clés</div>${keyHtml}`;
+        } else {
+          infoDetailsOpen = false;
+          const detailHtml = detailFields.map(f => `<div class="info-field${f.full ? ' full' : ''}"><div class="info-key">${f.key}</div><div class="info-val">${f.val}</div></div>`).join('');
+          document.getElementById('info-body').innerHTML = `<div class="info-group-title">Infos clés</div>${keyHtml}<button class="info-details-toggle" type="button" onclick="toggleInfoDetails()">Détails <span id="info-details-chevron">▶</span></button><div class="info-details-wrap" id="info-details-wrap" style="display:none">${detailHtml}</div>`;
+        }
+      }
+      setInfoPanelCollapsed(false);
+      document.getElementById('info-panel').classList.add('visible');
+      const attrBtn = document.getElementById('btn-open-attr');
+      if (currentInfoTableFields.length) attrBtn?.classList.add('visible');
+      else attrBtn?.classList.remove('visible');
+      const planBtn = document.getElementById('btn-open-plan');
+      if (bpCode) {
+        currentPlanCode = bpCode.toUpperCase();
+        planBtn.classList.add('visible');
+      } else {
+        currentPlanCode = null;
+        planBtn.classList.remove('visible');
+      }
+    }
+    function showInfo(p, allFields) {
+      const color = statutColor[p.cm_statut] || '#6b6b80';
+      const fields = [
+        { key: 'Nœud départ', val: p.cm_ndcode1 }, { key: 'Nœud arrivée', val: p.cm_ndcode2 },
+        { key: 'Avancement', val: p.cm_avct }, { key: 'Type log.', val: p.cm_typelog },
+        { key: 'Type imp.', val: p.cm_typ_imp }, { key: 'Composition', val: p.cm_compo },
+        { key: 'Propriétaire', val: p.cm_prop }, { key: 'Gestionnaire', val: p.cm_gest },
+        { key: 'Périmètre', val: p.cm_perirec }, { key: 'Code ext.', val: p.cm_codeext },
+        { key: 'Commentaire', val: p.cm_comment, full: true },
+      ].filter(f => f.val && f.val !== 'null');
+      renderInfoPanel(p.cm_code || 'Sans code', p.cm_statut || '—', color, fields, null, allFields);
+    }
+    function closeInfo() {
+      currentInfoTitle = 'Objet';
+      currentInfoBadge = '';
+      currentInfoFields = [];
+      currentInfoTableFields = [];
+      setInfoPanelCollapsed(false);
+      document.getElementById('btn-open-attr')?.classList.remove('visible');
+      document.getElementById('btn-open-plan')?.classList.remove('visible');
+      hidePicker();
+      clearAllNeon();
+      neonPointGeo = null;
+      if (map?.getLayer('cheminement-hover')) map.setFilter('cheminement-hover', ['==', ['get', 'cm_code'], '']);
+      renderInfoEmptyState('default');
+    }
+
+    // ═══════════════════════════════════════════════════
+    // TOGGLE COUCHES
+    // ═══════════════════════════════════════════════════
+    const layerState = { cheminement: true, ptech: true, boite: true, cable: true, suf: true, sitetech: true };
+    const LAYER_GROUPS = { cheminement: ['cheminement', 'cheminement-halo', 'cheminement-hover', 'cheminement-arrows'], ptech: ['ptech-presence', 'ptech-circle', 'ptech-label'], boite: ['boite-presence', 'boite-circle', 'boite-label'], cable: ['cable-halo', 'cable', 'cable-label'], suf: ['suf-circle', 'suf-label'], sitetech: ['sitetech-circle', 'sitetech-label'] };
+    const LABEL_LAYERS = { ptech: ['ptech-label'], boite: ['boite-label'], cable: ['cable-label'], suf: ['suf-label'], sitetech: ['sitetech-label'] };
+    const labelState = { ptech: true, boite: true, cable: true, suf: true, sitetech: true };
+    function applyLayerVisibility(id) {
+      const v = layerState[id] ? 'visible' : 'none';
+      (LAYER_GROUPS[id] || []).forEach(l => { if (map?.getLayer(l)) map.setLayoutProperty(l, 'visibility', v); });
+      document.getElementById('sw-' + id)?.classList.toggle('on', layerState[id]);
+    }
+    function applyLabelVisibility(id) {
+      const v = labelState[id] ? 'visible' : 'none';
+      (LABEL_LAYERS[id] || []).forEach(l => { if (map?.getLayer(l)) map.setLayoutProperty(l, 'visibility', v); });
+      document.getElementById('sw-lbl-' + id)?.classList.toggle('on', labelState[id]);
+    }
+    function updatePresetButtons(active) {
+      document.getElementById('quick-essential')?.classList.toggle('active', active === 'essential');
+      document.getElementById('quick-full')?.classList.toggle('active', active === 'full');
+    }
+    function applyViewPreset(preset) {
+      const isEssential = preset === 'essential';
+      Object.assign(layerState, isEssential
+        ? { cheminement: true, ptech: true, boite: true, cable: false, suf: false, sitetech: false }
+        : { cheminement: true, ptech: true, boite: true, cable: true, suf: true, sitetech: true });
+      Object.assign(labelState, isEssential
+        ? { ptech: true, boite: true, cable: false, suf: false, sitetech: false }
+        : { ptech: true, boite: true, cable: true, suf: true, sitetech: true });
+      Object.keys(layerState).forEach(applyLayerVisibility);
+      Object.keys(labelState).forEach(applyLabelVisibility);
+      updatePresetButtons(isEssential ? 'essential' : 'full');
+      updateStats();
+    }
+    function resetNetworkFilters() {
+      Object.assign(layerState, { cheminement: true, ptech: true, boite: true, cable: true, suf: true, sitetech: true });
+      Object.assign(labelState, { ptech: true, boite: true, cable: true, suf: true, sitetech: true });
+      Object.keys(layerState).forEach(applyLayerVisibility);
+      Object.keys(labelState).forEach(applyLabelVisibility);
+      activeStatuts.clear();
+      activeAvcts.clear();
+      activeCmTypes.clear();
+      CM_TYPES.forEach(t => activeCmTypes.add(t.val));
+      activePtTypes.clear();
+      PT_TYPES.forEach(t => activePtTypes.add(t.val));
+      activeCbTypes.clear();
+      CB_TYPES.forEach(t => activeCbTypes.add(t.val));
+      buildCmSubPanel();
+      buildPtSubPanel();
+      buildCbSubPanel();
+      initChips();
+      applyPtTypeFilter();
+      applyCbTypeFilter();
+      applyFilters();
+      updatePresetButtons('full');
+      updateStats();
+    }
+    function toggleLabels(id) { labelState[id] = !labelState[id]; applyLabelVisibility(id); updatePresetButtons(layerState.cable && layerState.suf && layerState.sitetech ? 'full' : 'essential'); }
+    function toggleLayer(id) { layerState[id] = !layerState[id]; applyLayerVisibility(id); updatePresetButtons(layerState.cable && layerState.suf && layerState.sitetech ? 'full' : 'essential'); }
+    let panelOpen = true;
+    function togglePanel() { panelOpen = !panelOpen; document.getElementById('panel').classList.toggle('collapsed', !panelOpen); document.getElementById('panel-tab').textContent = panelOpen ? '' : '▶'; document.querySelector('.panel-toggle').textContent = panelOpen ? '−' : ''; }
+
+    // ═══════════════════════════════════════════════════
+    // CHIPS
+    // ═══════════════════════════════════════════════════
+    let activeStatuts = new Set(), activeAvcts = new Set();
+    function initChips() { renderChips('chips-statut', STATUT_DEF, activeStatuts); renderChips('chips-avct', AVCT_DEF, activeAvcts); }
+    function renderChips(cid, defs, activeSet) { const c = document.getElementById(cid); c.innerHTML = ''; const all = document.createElement('div'); all.className = 'chip' + (activeSet.size === 0 ? ' active' : ''); all.textContent = 'Tous'; if (activeSet.size === 0) all.style.cssText = 'background:var(--accent2);color:white;border-color:transparent'; all.onclick = () => { activeSet.clear(); renderChips(cid, defs, activeSet); applyFilters(); }; c.appendChild(all); defs.forEach(({ val, label, color }) => { const isA = activeSet.has(val); const chip = document.createElement('div'); chip.className = 'chip' + (isA ? ' active' : ''); chip.textContent = label; if (isA) chip.style.cssText = `background:${color};color:white;border-color:transparent`; chip.onclick = () => { isA ? activeSet.delete(val) : activeSet.add(val); renderChips(cid, defs, activeSet); applyFilters(); }; c.appendChild(chip); }); enhanceKeyboardAccessibility(c); }
+    function applyFilters() { let f = ['all']; if (activeStatuts.size > 0) f.push(['in', ['get', 'cm_statut'], ['literal', [...activeStatuts]]]); if (activeAvcts.size > 0) f.push(['in', ['get', 'cm_avct'], ['literal', [...activeAvcts]]]); if (activeCmTypes.size > 0 && activeCmTypes.size < CM_TYPES.length) { f.push(['in', ['to-string', ['get', 'cm_typ_imp']], ['literal', [...activeCmTypes]]]); } const fil = f.length > 1 ? f : null;['cheminement', 'cheminement-halo'].forEach(id => { if (map && map.getLayer(id)) map.setFilter(id, fil); }); if (map && map.getLayer('cheminement-arrows')) { if (activeCmTypes.has('0')) { map.setFilter('cheminement-arrows', ['all', ...(fil ? [fil] : []), ['==', ['to-string', ['get', 'cm_typ_imp']], '0']]); } else { map.setFilter('cheminement-arrows', ['==', ['literal', true], ['literal', false]]); } } updateStats(); }
+
+    // ═══════════════════════════════════════════════════
+    // RECHERCHE
+    // ═══════════════════════════════════════════════════
+    function setupSearch() {
+      const si = document.getElementById('search-input'), sr = document.getElementById('search-results');
+      let stOut, cur = [], idx = null, activeIndex = -1, usingIndexedSearch = false;
+      fetch('/api/search').then(r => r.ok ? r.json() : null).then(d => { if (Array.isArray(d)) idx = d; }).catch(() => { });
+      function escapeHtml(s) {
+        return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      }
+      function highlightMatch(text, query) {
+        const raw = String(text ?? '');
+        const q = String(query ?? '').trim();
+        const safe = escapeHtml(raw);
+        if (!q) return safe;
+        const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const rx = new RegExp(`(${escaped})`, 'ig');
+        return safe.replace(rx, '<mark class="search-mark">$1</mark>');
+      }
+      si.addEventListener('input', () => { clearTimeout(stOut); const q = si.value.trim(); if (q.length < 2) { sr.style.display = 'none'; activeIndex = -1; return; } stOut = setTimeout(() => doSearch(q), 250); });
+      si.addEventListener('blur', () => { setTimeout(() => { sr.style.display = 'none'; }, 200); });
+      si.addEventListener('keydown', e => {
+        if (sr.style.display !== 'block' || cur.length === 0) {
+          if (e.key === 'Escape') sr.style.display = 'none';
+          return;
+        }
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setActiveResult((activeIndex + 1) % cur.length);
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setActiveResult(activeIndex <= 0 ? cur.length - 1 : activeIndex - 1);
+          return;
+        }
+        if (e.key === 'Enter') {
+          if (activeIndex < 0) return;
+          e.preventDefault();
+          if (usingIndexedSearch) window.selIdx(activeIndex);
+          else window.selRes(activeIndex);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          sr.style.display = 'none';
+          activeIndex = -1;
+        }
+      });
+      function setActiveResult(i) {
+        activeIndex = i;
+        const nodes = sr.querySelectorAll('.search-result-item[data-result-index]');
+        nodes.forEach((el, idxNode) => el.classList.toggle('active', idxNode === activeIndex));
+      }
+      function doSearch(q) {
+        const ql = q.toLowerCase();
+        activeIndex = -1;
+        if (idx) {
+          usingIndexedSearch = true;
+          cur = idx.filter(e => (e.code && e.code.toLowerCase().includes(ql)) || (e.label && e.label.toLowerCase().includes(ql)) || (e.codeext && e.codeext.toLowerCase().includes(ql)) || (e.comment && e.comment.toLowerCase().includes(ql))).slice(0, 12);
+          if (!cur.length) { sr.innerHTML = `<div class="search-result-item"><span style="color:var(--text-muted);font-size:11px">Aucun résultat pour "${q}"</span></div>`; sr.style.display = 'block'; return; }
+          const TM = { cheminement: { badge: 'CM', color: '#3b82f6' }, ptech: { badge: 'PT', color: '#f59e0b' }, boite: { badge: 'BP', color: '#a855f7' }, cable: { badge: 'CB', color: '#ff0000' }, suf: { badge: 'SUF', color: '#06b6d4' }, sitetech: { badge: 'ST', color: '#8b5cf6' } };
+          sr.innerHTML = `<div class="search-results-meta">${cur.length} résultat${cur.length > 1 ? 's' : ''}</div>` + cur.map((e, i) => { const m = TM[e.type] || { badge: '?', color: '#64748b' }; const ip = ['ptech', 'boite', 'suf', 'sitetech'].includes(e.type); const ml = (ip || e.type === 'cable') ? (e.label || e.code || '—') : (e.code || '—'); const sl = (ip || e.type === 'cable') ? (e.code || '') : [e.statut, e.avct].filter(Boolean).join(' · '); return `<div class="search-result-item" data-result-index="${i}" onclick="selIdx(${i})"><span style="background:${m.color}22;color:${m.color};border:1px solid ${m.color}44;padding:1px 6px;border-radius:10px;font-size:10px;font-weight:700;flex-shrink:0">${m.badge}</span><span class="result-code">${highlightMatch(ml, q)}</span><span class="result-info">${highlightMatch(sl, q)}</span></div>`; }).join('');
+          sr.style.display = 'block';
+          enhanceKeyboardAccessibility(sr);
+          setActiveResult(0);
+        } else {
+          usingIndexedSearch = false;
+          const fs = map.queryRenderedFeatures({ layers: ['cheminement', 'ptech-circle'] });
+          cur = fs.filter(f => { const p = f.properties; return (p.cm_code && p.cm_code.toLowerCase().includes(ql)) || (p.cm_codeext && p.cm_codeext.toLowerCase().includes(ql)) || (p.pt_code && p.pt_code.toLowerCase().includes(ql)) || (p.pt_etiquet && p.pt_etiquet.toLowerCase().includes(ql)); }).slice(0, 10);
+          if (!cur.length) { sr.innerHTML = `<div class="search-result-item"><span style="color:var(--text-muted);font-size:11px">Aucun résultat dans la vue actuelle pour "${q}"</span></div>`; sr.style.display = 'block'; return; }
+          sr.innerHTML = `<div class="search-results-meta">${cur.length} résultat${cur.length > 1 ? 's' : ''}</div>` + cur.map((f, i) => { const p = f.properties, pt = !!p.pt_code; const lbl = pt ? (p.pt_etiquet || p.pt_code) : (p.cm_code || '—'); const info = pt ? 'Point technique' : (p.cm_statut || '') + ' · ' + (p.cm_avct || ''); return `<div class="search-result-item" data-result-index="${i}" onclick="selRes(${i})"><span class="result-code">${highlightMatch(lbl, q)}</span><span class="result-info">${highlightMatch(info, q)}</span></div>`; }).join('');
+          sr.style.display = 'block';
+          enhanceKeyboardAccessibility(sr);
+          setActiveResult(0);
+        }
+      }
+      window.selIdx = function (i) {
+        const e = cur[i]; const ip = ['ptech', 'boite', 'suf', 'sitetech'].includes(e.type);
+        map.setFilter('cheminement-hover', ['==', ['get', 'cm_code'], '']);
+        clearAllNeon(); neonPointGeo = null;
+        if (e.type === 'cheminement') {
+          const ld = e.bbox[2] - e.bbox[0], la = e.bbox[3] - e.bbox[1];
+          if (ld > 0.0001 || la > 0.0001) map.fitBounds([[e.bbox[0], e.bbox[1]], [e.bbox[2], e.bbox[3]]], { padding: 120, maxZoom: 16, duration: 1200 });
+          else map.flyTo({ center: [e.bbox[0], e.bbox[1]], zoom: 16, duration: 1200 });
+          map.setFilter('cheminement-hover', ['==', ['get', 'cm_code'], e.code || '']);
+          setNeonCheminement(e.code || '');
+          showInfo({ cm_code: e.code, cm_statut: e.statut, cm_avct: e.avct, cm_codeext: e.codeext, cm_comment: e.comment });
+        } else {
+          map.flyTo({ center: [e.bbox[0], e.bbox[1]], zoom: 16, duration: 1200 });
+          const geo = [e.bbox[0], e.bbox[1]];
+          neonPointGeo = geo;
+          map.once('moveend', () => { const sp = map.project(geo); setNeonPoint(sp.x, sp.y); });
+          const color = e.type === 'ptech' ? '#f59e0b' : e.type === 'boite' ? (BOITE_STATUT_COLOR[e.statut] || '#a855f7') : e.type === 'cable' ? '#ff0000' : e.type === 'suf' ? '#06b6d4' : '#8b5cf6';
+          const TB = { ptech: 'PT', boite: e.statut || 'EBP', cable: e.avct || 'CB', suf: 'SUF', sitetech: 'ST' };
+          renderInfoPanel(e.label || e.code || '—', TB[e.type] || '?', color, [{ key: 'Code', val: e.code }, { key: 'Étiquette', val: e.label }, e.statut ? { key: 'Statut', val: e.statut } : null, e.avct ? { key: 'Avancement', val: e.avct } : null].filter(Boolean).filter(f => f.val));
+        }
+        sr.style.display = 'none'; si.value = (ip || e.type === 'cable' ? e.label : e.code) || '';
+      };
+      window.selRes = function (i) {
+        const f = cur[i], p = f.properties, bb = getBBox(f.geometry);
+        map.fitBounds(bb, { padding: 100, maxZoom: 16, duration: 1500 });
+        clearAllNeon(); neonPointGeo = null;
+        map.setFilter('cheminement-hover', ['==', ['get', 'cm_code'], p.cm_code || '']);
+        setNeonCheminement(p.cm_code || '');
+        showInfo(p); sr.style.display = 'none'; si.value = p.cm_code || '';
+      };
+    }
+  </script>
+</body>
+
+</html>
