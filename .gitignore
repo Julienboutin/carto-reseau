@@ -1,0 +1,46 @@
+# ─────────────────────────────────────────────────────────────
+# Secrets & config locale
+# Le code lit config.json (root + exporter). Ces fichiers contiennent
+# le mot de passe de la base et le hostname interne : JAMAIS commités.
+# Voir config.example.json pour la structure attendue.
+# ─────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+config.json
+**/config.json
+!**/config.example.json
+*.local
+config.local.*
+
+# ─────────────────────────────────────────────────────────────
+# Données réseau (plusieurs Go — jamais sur GitHub)
+# ─────────────────────────────────────────────────────────────
+data/
+tiles/
+*.mbtiles
+*.geojson
+*.gpkg
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+# ─────────────────────────────────────────────────────────────
+# Binaires compilés
+# ─────────────────────────────────────────────────────────────
+/carto-reseau
+carto-reseau
+*.exe
+geo_android
+geo_gthd3
+exporter/exporter
+exporter/go
+dist/
+
+# ─────────────────────────────────────────────────────────────
+# Logs & divers
+# ─────────────────────────────────────────────────────────────
+*.log
+.DS_Store
+Thumbs.db
