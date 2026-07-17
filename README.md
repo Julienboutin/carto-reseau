@@ -20,6 +20,10 @@ directement sur la base) **saturent** dès qu'on dézoome sur l'ensemble du rés
 le rendu de centaines de milliers de géométries à la volée rend l'outil inutilisable.
 Le goulot d'étranglement n'était pas la base — c'était le **rendu**.
 
+Second problème, plus insidieux : pour comprendre une boîte, les équipes devaient
+**jongler entre la carte et des dizaines de fichiers de plans** ouverts à côté.
+L'information existait, mais elle était éparpillée.
+
 ## La solution
 
 Pré-générer des **tuiles vectorielles** une fois, puis les servir en HTTP.
@@ -44,9 +48,25 @@ Deux exécutables Go :
   (SQLite), avec un **cache LRU** en mémoire pour les tuiles chaudes, et sert
   l'interface web statique (MapLibre GL JS).
 
+### Tout sous la main : les plans de boîte intégrés
+
+La fonctionnalité qui change tout au quotidien : **chaque boîte de la carte est
+cliquable et affiche directement son plan** (plan d'épissurage) dans l'interface,
+sans quitter l'outil ni ouvrir le moindre fichier externe.
+
+Les plans sont pré-stockés dans une base SQLite dédiée (`pdb.db`, une entrée HTML
+par code de boîte) et servis à la volée par le serveur. C'est un **choix assumé** :
+plutôt que de laisser les équipes ouvrir des dizaines de fichiers en parallèle, on
+regroupe la carte **et** les plans dans une seule application. Un seul écran, tout
+est accessible d'un clic.
+
 ## Captures
 
-> _À ajouter — **uniquement sur données fictives**._
+Vue du réseau dans l'outil — cheminements, points techniques et câbles superposés,
+avec un câble sélectionné mis en surbrillance. _(Fond de carte volontairement flouté
+et données non identifiantes.)_
+
+![Vue du réseau fibre dans carto-reseau](docs/captures/vue-reseau-fibre.png)
 
 ## Choix techniques
 
