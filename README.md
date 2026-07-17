@@ -28,8 +28,10 @@ elle était éparpillée.
 ## L'idée
 
 Générer les tuiles vectorielles à chaque mise à jour mensuelle de la base de données globale, puis les servir en HTTP.
-Le navigateur ne dessine que ce qui est visible à l'écran, donc ça reste fluide même
-en regardant tout le réseau. J'ai d'ailleurs ajouté un filtre qui ne charge que les données de la zone visible, pour ne pas surcharger le navigateur.
+Le navigateur ne demande que les tuiles de la zone affichée et les recharge au fur et
+à mesure qu'on se déplace, donc ça reste fluide même sur tout le réseau. J'ai complété
+ça par des seuils de zoom : les points et les étiquettes n'apparaissent qu'une fois
+suffisamment zoomé, pour ne pas afficher des dizaines de milliers d'objets à la fois.
 
 ```mermaid
 flowchart LR
