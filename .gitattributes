@@ -13,3 +13,8 @@
 *.jpeg    binary
 *.gif     binary
 *.mp4     binary
+
+# Le frontend est un gros fichier unique qui écrase les stats de langage
+# GitHub (il ferait passer le repo pour un projet HTML). On l'exclut du calcul
+# pour que la barre reflète bien le Go.
+static/index.html linguist-vendored

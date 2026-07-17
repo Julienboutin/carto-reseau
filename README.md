@@ -35,11 +35,11 @@ suffisamment zoomé, pour ne pas afficher des dizaines de milliers d'objets à l
 
 ```mermaid
 flowchart LR
-    A[(PostGIS<br/>schéma GraceTHD)] -->|exporter Go| B[GeoJSON]
-    B -->|Tippecanoe| C[.mbtiles<br/>par couche]
-    C -->|tile-join| D[(master.mbtiles)]
-    D --> E[Serveur Go<br/>+ cache mémoire]
-    E -->|tuiles vectorielles<br/>HTTP| F[Navigateur<br/>MapLibre GL JS]
+    A[("PostGIS<br/>schéma GraceTHD")] -->|exporter Go| B["GeoJSON"]
+    B -->|Tippecanoe| C[".mbtiles<br/>par couche"]
+    C -->|tile-join| D[("master.mbtiles")]
+    D --> E["Serveur Go<br/>+ cache mémoire"]
+    E -->|tuiles vectorielles HTTP| F["Navigateur<br/>MapLibre GL JS"]
 ```
 
 En pratique, il y a deux programmes en Go :
