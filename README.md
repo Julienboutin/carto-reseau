@@ -5,7 +5,7 @@ de plusieurs gigaoctets directement dans le navigateur.
 
 > Projet réalisé dans un cadre professionnel, pour un opérateur d'infrastructure
 > fibre départemental. Je le publie pour montrer la démarche, pas pour qu'on le
-> déploie : il n'y a aucune donnée réseau réelle dans le dépôt, et les captures
+> déploie. Il n'y a aucune donnée réseau réelle dans le dépôt, et les captures
 > ci-dessous sont floutées.
 
 ![Vue du réseau dans l'outil](docs/captures/vue-reseau-fibre.png)
