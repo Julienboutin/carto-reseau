@@ -21,7 +21,7 @@ directement sur la base et qu'on dézoome sur l'ensemble du réseau, ça rame.
 Afficher des centaines de milliers d'objets et leurs tables attributaires à la volée, l'outil n'y arrive tout simplement pas.
 Le point bloquant n'était pas la base, qui répond vite, mais l'affichage.
 
-Autre chose qui faisait perdre du temps : pour lire le plan d'une boîte, il fallait
+Autre chose qui faisait perdre du temps pour lire le plan d'une boîte, il fallait
 ouvrir des fichiers xlsx à côté, parfois plusieurs en même temps. L'info existait, mais
 elle était éparpillée.
 
@@ -29,8 +29,8 @@ elle était éparpillée.
 
 Générer les tuiles vectorielles à chaque mise à jour mensuelle de la base de données globale, puis les servir en HTTP.
 Le navigateur ne demande que les tuiles de la zone affichée et les recharge au fur et
-à mesure qu'on se déplace, donc ça reste fluide même sur tout le réseau. J'ai complété
-ça par des seuils de zoom : les points et les étiquettes n'apparaissent qu'une fois
+à mesure qu'on se déplace, donc ça reste fluide même sur l'ensemble du réseau. J'ai complété
+ça par des seuils de zoom, les points et les étiquettes n'apparaissent qu'une fois
 suffisamment zoomé, pour ne pas afficher des dizaines de milliers d'objets à la fois.
 
 ```mermaid
@@ -97,8 +97,6 @@ d'être découpé.
 Les requêtes SQL sont construites avec `fmt.Sprintf` en y injectant le nom du schéma.
 Ici c'est sans risque (le schéma vient de la config, jamais d'une saisie utilisateur),
 mais je passerais par quelque chose de plus propre.
-
-Et il reste quelques `os.Create` dont je ne regarde pas l'erreur retournée.
 
 ## Ce qui manque (et je l'assume)
 
